@@ -1,0 +1,953 @@
+<template>
+  <!-- Login Screen -->
+  <div v-if="!token" class="login-wrap">
+    <div class="glass-panel-strong login-card">
+      <div class="brand-head">
+        <img src="/ejet-logo.svg" alt="EJET Logo" class="brand-logo" />
+        <div>
+          <h1>EJET 渠道销售管理中心</h1>
+          <p class="subtitle">合作共赢 · 透明结算 · 严密隔离</p>
+        </div>
+      </div>
+
+      <el-form :model="loginForm" @submit.prevent="doLogin" label-position="top">
+        <el-form-item label="管理员 / 财务 / 销售账号">
+          <el-input v-model="loginForm.username" placeholder="请输入账号" size="large" />
+        </el-form-item>
+        <el-form-item label="登录密码">
+          <el-input v-model="loginForm.password" type="password" show-password placeholder="请输入密码" size="large" />
+        </el-form-item>
+        <el-button type="primary" size="large" class="login-btn" :loading="loading" @click="doLogin">
+          登录管理后台
+        </el-button>
+      </el-form>
+      <div class="login-foot">EJET Partner Management System · Klein Glass UI</div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div v-else class="admin-shell">
+    <aside class="sidebar glass-panel">
+      <div class="side-brand">
+        <img src="/ejet-logo.svg" alt="EJET" class="side-logo" />
+        <div>
+          <div class="side-title">EJET Partner</div>
+          <div class="side-sub">渠道管理中心</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button
+          v-for="item in navItems"
+          :key="item.key"
+          :class="['nav-item', { active: activeTab === item.key }]"
+          @click="switchTab(item.key)"
+        >
+          <span>{{ item.label }}</span>
+        </button>
+      </nav>
+      <div class="side-user">
+        <div class="user-name">{{ user?.displayName }}</div>
+        <div class="user-role">{{ (user?.roles || []).join(' / ') }}</div>
+        <el-button size="small" plain @click="doLogout" style="width:100%;margin-top:8px;">退出登录</el-button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="top-bar glass-panel">
+        <div>
+          <h2 class="page-title">{{ currentTitle }}</h2>
+          <span class="page-hint">UTC 记账 · Asia/Shanghai 业务日历 · 复式不可变佣金账本</span>
+        </div>
+        <div class="top-actions">
+          <el-button type="primary" plain size="small" @click="refreshCurrent">刷新数据</el-button>
+        </div>
+      </header>
+
+      <!-- 1. Dashboard -->
+      <section v-if="activeTab === 'dashboard'" class="section-grid">
+        <div class="kpi-grid">
+          <div class="klein-gradient-card kpi-card">
+            <div class="kpi-label">确认销售总额</div>
+            <div class="kpi-value money">{{ fmtMoney(dash.totalSales) }}</div>
+            <div class="kpi-sub">实收 {{ fmtMoney(dash.totalReceived) }} · 应收 {{ fmtMoney(dash.totalReceivable) }}</div>
+          </div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label">预计总佣金</div>
+            <div class="kpi-value money text-klein">{{ fmtMoney(dash.expectedCommission) }}</div>
+            <div class="kpi-sub">待结算 {{ fmtMoney(dash.pendingCommission) }}</div>
+          </div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label">可提现 / 冻结中</div>
+            <div class="kpi-value money text-klein">{{ fmtMoney(dash.availableCommission) }}</div>
+            <div class="kpi-sub">冻结 {{ fmtMoney(dash.frozenCommission) }} · 待抵扣 {{ fmtMoney(dash.recoveryCommission) }}</div>
+          </div>
+          <div class="glass-panel kpi-card">
+            <div class="kpi-label">累计已支付佣金</div>
+            <div class="kpi-value money text-klein">{{ fmtMoney(dash.paidCommission) }}</div>
+            <div class="kpi-sub">伙伴 {{ dash.partnerCount || 0 }} · 客户 {{ dash.customerCount || 0 }} · 订单 {{ dash.orderCount || 0 }}</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="glass-panel panel-box">
+            <h3 class="box-title">渠道销售业绩排名</h3>
+            <el-table :data="dash.partnerRanking || []" size="small">
+              <el-table-column prop="code" label="伙伴编码" width="140" />
+              <el-table-column prop="displayName" label="业务员" />
+              <el-table-column label="累计销售额" align="right">
+                <template #default="{ row }"><span class="money">{{ fmtMoney(row.salesAmount) }}</span></template>
+              </el-table-column>
+            </el-table>
+          </div>
+          <div class="glass-panel panel-box">
+            <h3 class="box-title">待办事项队列</h3>
+            <div class="todo-list">
+              <div class="todo-item" @click="switchTab('claims')">
+                <span>待审核客户报备</span>
+                <el-tag type="primary" effect="dark" round>{{ dash.pendingClaimCount || 0 }}</el-tag>
+              </div>
+              <div class="todo-item" @click="switchTab('withdrawals')">
+                <span>待审批提现申请</span>
+                <el-tag type="warning" effect="dark" round>{{ dash.pendingWithdrawalCount || 0 }}</el-tag>
+              </div>
+              <div class="todo-item" @click="switchTab('reconciliation')">
+                <span>每日复式账本核对</span>
+                <el-tag type="success" round>立即核验</el-tag>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Partners -->
+      <section v-if="activeTab === 'partners'" class="glass-panel panel-box">
+        <div class="box-head">
+          <h3 class="box-title">渠道业务员管理</h3>
+          <el-button type="primary" size="small" @click="partnerDialog = true">新建渠道伙伴</el-button>
+        </div>
+        <el-table :data="partners" size="small">
+          <el-table-column prop="code" label="编码" width="140" />
+          <el-table-column prop="displayName" label="姓名/主体" />
+          <el-table-column prop="type" label="类型" width="110" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" size="small">{{ row.status }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="160">
+            <template #default="{ row }">
+              <el-button
+                size="small"
+                :type="row.status === 'ACTIVE' ? 'danger' : 'success'"
+                plain
+                @click="togglePartner(row)"
+              >
+                {{ row.status === 'ACTIVE' ? '停用并踢出' : '启用' }}
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </section>
+
+      <!-- 3. Claims & Customers -->
+      <section v-if="activeTab === 'claims'" class="section-grid">
+        <div class="glass-panel panel-box">
+          <h3 class="box-title">客户报备审批箱（HMAC 防重）</h3>
+          <el-table :data="claims" size="small">
+            <el-table-column prop="id" label="ID" width="70" />
+            <el-table-column prop="applicantPartnerId" label="报备伙伴ID" width="100" />
+            <el-table-column prop="submittedName" label="客户单位名称" />
+            <el-table-column prop="region" label="地区" width="100" />
+            <el-table-column prop="status" label="状态" width="110">
+              <template #default="{ row }">
+                <el-tag :type="row.status === 'APPROVED' ? 'success' : row.status === 'CONFLICT' ? 'warning' : 'info'" size="small">
+                  {{ row.status }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="170">
+              <template #default="{ row }">
+                <template v-if="row.status === 'SUBMITTED' || row.status === 'CONFLICT'">
+                  <el-button size="small" type="primary" @click="approveClaim(row.id)">批准</el-button>
+                  <el-button size="small" type="danger" plain @click="rejectClaim(row.id)">驳回</el-button>
+                </template>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="glass-panel panel-box">
+          <h3 class="box-title">正式客户与当前归属</h3>
+          <el-table :data="customers" size="small">
+            <el-table-column prop="customerCode" label="客户编号" width="170" />
+            <el-table-column prop="legalName" label="客户名称" />
+            <el-table-column prop="industry" label="行业" width="110" />
+            <el-table-column prop="partnerId" label="当前归属伙伴ID" width="130" />
+            <el-table-column label="操作" width="130">
+              <template #default="{ row }">
+                <el-button size="small" plain @click="transferCustomerPrompt(row)">归属转移</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 4. Products & Rules -->
+      <section v-if="activeTab === 'products'" class="section-grid">
+        <div class="glass-panel panel-box">
+          <div class="box-head">
+            <h3 class="box-title">产品与解决方案目录（成本独立授权）</h3>
+            <el-button type="primary" size="small" @click="productDialog = true">新增产品</el-button>
+          </div>
+          <el-table :data="products" size="small">
+            <el-table-column prop="sku" label="SKU" width="140" />
+            <el-table-column prop="name" label="产品名称" />
+            <el-table-column label="对外售价" align="right" width="130">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.externalPrice) }}</span></template>
+            </el-table-column>
+            <el-table-column label="内部成本" align="right" width="130">
+              <template #default="{ row }">
+                <span class="money" v-if="row.internalCost !== undefined">{{ fmtMoney(row.internalCost) }}</span>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="100" />
+          </el-table>
+        </div>
+
+        <div class="glass-panel panel-box">
+          <div class="box-head">
+            <h3 class="box-title">佣金规则版本（6 级优先级）</h3>
+            <el-button type="primary" size="small" @click="ruleDialog = true">新建规则</el-button>
+          </div>
+          <el-table :data="rules" size="small">
+            <el-table-column prop="ruleId" label="规则编码" width="150" />
+            <el-table-column prop="scope" label="适用维度" width="150" />
+            <el-table-column label="费率" width="100">
+              <template #default="{ row }">{{ (Number(row.rate) * 100).toFixed(2) }}%</template>
+            </el-table-column>
+            <el-table-column prop="basisType" label="计佣口径" width="130" />
+            <el-table-column prop="status" label="状态" width="100" />
+            <el-table-column label="操作" width="110">
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'DRAFT'" size="small" type="primary" @click="publishRule(row.id)">发布</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 5. Orders & Receipts -->
+      <section v-if="activeTab === 'orders'" class="section-grid">
+        <div class="glass-panel panel-box">
+          <div class="box-head">
+            <h3 class="box-title">销售合同与订单（确认即锁快照）</h3>
+            <el-button type="primary" size="small" @click="orderDialog = true">新建草稿订单</el-button>
+          </div>
+          <el-table :data="orders" size="small">
+            <el-table-column prop="orderNo" label="订单编号" width="190" />
+            <el-table-column prop="projectName" label="项目名称" />
+            <el-table-column label="订单金额" align="right" width="120">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.grossAmount) }}</span></template>
+            </el-table-column>
+            <el-table-column label="已回款" align="right" width="120">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.receivedAmount) }}</span></template>
+            </el-table-column>
+            <el-table-column label="预计佣金" align="right" width="120">
+              <template #default="{ row }"><span class="money text-klein">{{ fmtMoney(row.expectedCommission) }}</span></template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="105" />
+            <el-table-column label="操作" width="180">
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'DRAFT'" size="small" type="primary" @click="confirmOrder(row.id)">确认锁快照</el-button>
+                <el-button v-else size="small" plain @click="openReceiptDialog(row.id)">录入回款</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="glass-panel panel-box">
+          <h3 class="box-title">回款单与财务确认</h3>
+          <el-table :data="receipts" size="small">
+            <el-table-column prop="receiptNo" label="回款编号" width="190" />
+            <el-table-column prop="orderId" label="订单ID" width="80" />
+            <el-table-column label="回款额" align="right" width="120">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.amount) }}</span></template>
+            </el-table-column>
+            <el-table-column label="未分配预收" align="right" width="120">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.unallocatedAmount) }}</span></template>
+            </el-table-column>
+            <el-table-column prop="externalRef" label="外部凭证号" />
+            <el-table-column prop="status" label="状态" width="105" />
+            <el-table-column label="操作" width="130">
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'DRAFT'" size="small" type="success" @click="confirmReceipt(row.id)">财务确认</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 6. Settlements & Withdrawals -->
+      <section v-if="activeTab === 'withdrawals'" class="section-grid">
+        <div class="glass-panel panel-box">
+          <div class="box-head">
+            <h3 class="box-title">月度结算批次</h3>
+            <el-button type="primary" size="small" @click="previewSettlement">预览生成结算批次</el-button>
+          </div>
+          <el-table :data="settlements" size="small">
+            <el-table-column prop="batchNo" label="批次号" width="200" />
+            <el-table-column label="批次总额" align="right" width="130">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.totalAmount) }}</span></template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="110" />
+            <el-table-column label="操作" width="140">
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'PREVIEW'" size="small" type="success" @click="approveSettlement(row.id)">确认释放</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="glass-panel panel-box">
+          <h3 class="box-title">提现双审与线下打款登记</h3>
+          <el-table :data="withdrawals" size="small">
+            <el-table-column prop="withdrawalNo" label="提现单号" width="190" />
+            <el-table-column prop="partnerId" label="伙伴ID" width="80" />
+            <el-table-column label="申请金额" align="right" width="120">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.requestedAmount) }}</span></template>
+            </el-table-column>
+            <el-table-column prop="accountSnapshotMasked" label="脱敏收款账户快照" />
+            <el-table-column prop="state" label="状态" width="140">
+              <template #default="{ row }">
+                <el-tag :type="row.state === 'PAID' ? 'success' : row.state === 'PAYMENT_REVIEW' ? 'danger' : 'warning'" size="small">
+                  {{ row.state }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="260">
+              <template #default="{ row }">
+                <el-button v-if="row.state === 'REQUESTED'" size="small" type="primary" @click="approveWithdrawal(row.id)">审核通过</el-button>
+                <el-button v-if="row.state === 'REQUESTED' || row.state === 'PAYMENT_PENDING'" size="small" type="danger" plain @click="rejectWithdrawal(row.id)">拒绝</el-button>
+                <el-button v-if="row.state === 'PAYMENT_PENDING'" size="small" type="success" @click="recordPaymentPrompt(row)">登记已付款</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 7. Reconciliation & Audit -->
+      <section v-if="activeTab === 'reconciliation'" class="section-grid">
+        <div class="glass-panel panel-box">
+          <h3 class="box-title">不可变复式账本实时核对（Journal 借贷平衡 + 投影重建）</h3>
+          <el-alert
+            :title="reconciliation.healthy ? '账本完全平衡：所有 Journal 分录求和恒为 0，余额投影与重建结果 100% 一致' : '发现账本异常，请立即核查'"
+            :type="reconciliation.healthy ? 'success' : 'error'"
+            show-icon
+            :closable="false"
+          />
+          <p class="hint-line">
+            核查伙伴数：{{ reconciliation.checkedPartners ?? 0 }} ｜ 核查时间(UTC)：{{ reconciliation.checkedAtUtc || '—' }}
+          </p>
+        </div>
+
+        <div class="glass-panel panel-box">
+          <h3 class="box-title">业务审计日志（自动脱敏）</h3>
+          <el-table :data="audits" size="small" max-height="420">
+            <el-table-column prop="occurredAt" label="时间(UTC)" width="175" />
+            <el-table-column prop="actorRole" label="角色" width="90" />
+            <el-table-column prop="action" label="动作" width="170" />
+            <el-table-column prop="targetType" label="对象" width="140" />
+            <el-table-column prop="targetId" label="对象ID" width="90" />
+            <el-table-column prop="reason" label="原因/备注" />
+          </el-table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modals -->
+    <el-dialog v-model="partnerDialog" title="新建渠道伙伴" width="460px">
+      <el-form :model="partnerForm" label-width="90px">
+        <el-form-item label="登录账号"><el-input v-model="partnerForm.username" /></el-form-item>
+        <el-form-item label="初始密码"><el-input v-model="partnerForm.password" type="password" /></el-form-item>
+        <el-form-item label="伙伴名称"><el-input v-model="partnerForm.displayName" /></el-form-item>
+        <el-form-item label="伙伴编码"><el-input v-model="partnerForm.code" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="partnerDialog = false">取消</el-button>
+        <el-button type="primary" @click="createPartner">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="productDialog" title="新增产品" width="480px">
+      <el-form :model="productForm" label-width="90px">
+        <el-form-item label="SKU"><el-input v-model="productForm.sku" /></el-form-item>
+        <el-form-item label="产品名称"><el-input v-model="productForm.name" /></el-form-item>
+        <el-form-item label="分类ID"><el-input-number v-model="productForm.categoryId" :min="1" /></el-form-item>
+        <el-form-item label="对外售价"><el-input-number v-model="productForm.externalPrice" :min="0" :step="100" /></el-form-item>
+        <el-form-item label="内部成本"><el-input-number v-model="productForm.internalCost" :min="0" :step="100" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="productDialog = false">取消</el-button>
+        <el-button type="primary" @click="createProduct">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="ruleDialog" title="新建佣金规则" width="480px">
+      <el-form :model="ruleForm" label-width="100px">
+        <el-form-item label="适用维度">
+          <el-select v-model="ruleForm.scope" style="width:100%">
+            <el-option label="平台默认" value="PLATFORM_DEFAULT" />
+            <el-option label="产品类别默认" value="CATEGORY_DEFAULT" />
+            <el-option label="伙伴默认" value="PARTNER_DEFAULT" />
+            <el-option label="伙伴+类别" value="PARTNER_CATEGORY" />
+            <el-option label="伙伴+产品" value="PARTNER_PRODUCT" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="费率(0-1)"><el-input-number v-model="ruleForm.rate" :min="0" :max="0.5" :step="0.01" :precision="4" /></el-form-item>
+        <el-form-item label="分类ID(可选)"><el-input-number v-model="ruleForm.categoryId" :min="1" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="ruleDialog = false">取消</el-button>
+        <el-button type="primary" @click="createRule">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="orderDialog" title="新建草稿销售订单" width="520px">
+      <el-form :model="orderForm" label-width="95px">
+        <el-form-item label="客户">
+          <el-select v-model="orderForm.customerId" style="width:100%">
+            <el-option v-for="c in customers" :key="c.id" :label="c.legalName" :value="c.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="项目名称"><el-input v-model="orderForm.projectName" /></el-form-item>
+        <el-form-item label="产品">
+          <el-select v-model="orderForm.productId" style="width:100%">
+            <el-option v-for="p in products" :key="p.id" :label="`${p.name} (${fmtMoney(p.externalPrice)})`" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="数量"><el-input-number v-model="orderForm.quantity" :min="1" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="orderDialog = false">取消</el-button>
+        <el-button type="primary" @click="createOrder">创建草稿</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="receiptDialog" title="录入客户回款单" width="460px">
+      <el-form :model="receiptForm" label-width="95px">
+        <el-form-item label="订单ID"><el-input v-model="receiptForm.orderId" disabled /></el-form-item>
+        <el-form-item label="回款金额"><el-input-number v-model="receiptForm.amount" :min="0.01" :step="1000" /></el-form-item>
+        <el-form-item label="外部凭证号"><el-input v-model="receiptForm.externalRef" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="receiptDialog = false">取消</el-button>
+        <el-button type="primary" @click="createReceipt">提交回款</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import api, { fmtMoney } from './api/client'
+
+const token = ref(localStorage.getItem('ejet_admin_token') || '')
+const user = ref<any>(JSON.parse(localStorage.getItem('ejet_admin_user') || 'null'))
+const loading = ref(false)
+const loginForm = ref({ username: '', password: '' })
+const activeTab = ref('dashboard')
+
+const navItems = [
+  { key: 'dashboard', label: '经营工作台' },
+  { key: 'partners', label: '渠道伙伴' },
+  { key: 'claims', label: '客户与报备' },
+  { key: 'products', label: '产品与规则' },
+  { key: 'orders', label: '订单与回款' },
+  { key: 'withdrawals', label: '结算与提现' },
+  { key: 'reconciliation', label: '账本对账与审计' }
+]
+const currentTitle = computed(() => navItems.find((i) => i.key === activeTab.value)?.label || '经营工作台')
+
+const dash = ref<any>({})
+const partners = ref<any[]>([])
+const claims = ref<any[]>([])
+const customers = ref<any[]>([])
+const products = ref<any[]>([])
+const rules = ref<any[]>([])
+const orders = ref<any[]>([])
+const receipts = ref<any[]>([])
+const settlements = ref<any[]>([])
+const withdrawals = ref<any[]>([])
+const reconciliation = ref<any>({ healthy: true })
+const audits = ref<any[]>([])
+
+const partnerDialog = ref(false)
+const partnerForm = ref({ username: '', password: '', displayName: '', code: '', type: 'INDIVIDUAL' })
+const productDialog = ref(false)
+const productForm = ref({ sku: '', name: '', categoryId: 1, unit: '套', externalPrice: 10000, internalCost: 5000 })
+const ruleDialog = ref(false)
+const ruleForm = ref({ scope: 'CATEGORY_DEFAULT', rate: 0.05, categoryId: 1, basisType: 'TAX_INCLUDED' })
+const orderDialog = ref(false)
+const orderForm = ref({ customerId: undefined as any, projectName: '', productId: undefined as any, quantity: 1 })
+const receiptDialog = ref(false)
+const receiptForm = ref({ orderId: 0, amount: 10000, externalRef: '' })
+
+async function doLogin() {
+  loading.value = true
+  try {
+    const res: any = await api.post('/auth/login', loginForm.value)
+    token.value = res.data.token
+    user.value = res.data.user
+    localStorage.setItem('ejet_admin_token', token.value)
+    localStorage.setItem('ejet_admin_user', JSON.stringify(user.value))
+    ElMessage.success('登录成功')
+    await refreshCurrent()
+  } catch (e: any) {
+    ElMessage.error(e.message)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function doLogout() {
+  try { await api.post('/auth/logout') } catch {}
+  token.value = ''
+  user.value = null
+  localStorage.removeItem('ejet_admin_token')
+  localStorage.removeItem('ejet_admin_user')
+}
+
+async function switchTab(key: string) {
+  activeTab.value = key
+  await refreshCurrent()
+}
+
+async function refreshCurrent() {
+  if (!token.value) return
+  try {
+    if (activeTab.value === 'dashboard') {
+      dash.value = (await api.get('/admin/dashboard') as any).data
+    } else if (activeTab.value === 'partners') {
+      partners.value = (await api.get('/admin/partners') as any).data
+    } else if (activeTab.value === 'claims') {
+      claims.value = (await api.get('/admin/claims') as any).data
+      customers.value = (await api.get('/admin/customers') as any).data
+    } else if (activeTab.value === 'products') {
+      products.value = (await api.get('/admin/products') as any).data
+      rules.value = (await api.get('/admin/rules') as any).data
+    } else if (activeTab.value === 'orders') {
+      orders.value = (await api.get('/admin/orders') as any).data
+      receipts.value = (await api.get('/admin/receipts') as any).data
+      customers.value = (await api.get('/admin/customers') as any).data
+      products.value = (await api.get('/admin/products') as any).data
+    } else if (activeTab.value === 'withdrawals') {
+      settlements.value = (await api.get('/admin/settlements') as any).data
+      withdrawals.value = (await api.get('/admin/withdrawals') as any).data
+    } else if (activeTab.value === 'reconciliation') {
+      reconciliation.value = (await api.get('/admin/reconciliation') as any).data
+      audits.value = (await api.get('/admin/audit-logs') as any).data
+    }
+  } catch (e: any) {
+    ElMessage.error(e.message)
+  }
+}
+
+async function createPartner() {
+  try {
+    await api.post('/admin/partners', partnerForm.value)
+    ElMessage.success('伙伴创建成功')
+    partnerDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function togglePartner(row: any) {
+  const next = row.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'
+  try {
+    await api.post(`/admin/partners/${row.id}/status`, { status: next, reason: '后台状态调整' })
+    ElMessage.success('状态已更新')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function approveClaim(id: number) {
+  try {
+    await api.post(`/admin/claims/${id}/approve`, { reason: '核查无误批准归属' })
+    ElMessage.success('报备已批准')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function rejectClaim(id: number) {
+  const { value } = await ElMessageBox.prompt('请输入驳回原因', '驳回报备').catch(() => ({ value: '' }))
+  if (!value) return
+  try {
+    await api.post(`/admin/claims/${id}/reject`, { reason: value })
+    ElMessage.success('已驳回')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function transferCustomerPrompt(row: any) {
+  const { value } = await ElMessageBox.prompt('请输入新归属伙伴ID（留空转公司自有）', '客户归属转移').catch(() => ({ value: null }))
+  if (value === null) return
+  try {
+    await api.post(`/admin/customers/${row.id}/transfer`, {
+      newPartnerId: value ? Number(value) : null,
+      reason: '管理员审批归属转移'
+    })
+    ElMessage.success('归属转移完成')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function createProduct() {
+  try {
+    await api.post('/admin/products', productForm.value)
+    ElMessage.success('产品已新增')
+    productDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function createRule() {
+  try {
+    await api.post('/admin/rules', ruleForm.value)
+    ElMessage.success('规则草稿已创建')
+    ruleDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function publishRule(id: number) {
+  try {
+    await api.post(`/admin/rules/${id}/publish`)
+    ElMessage.success('规则已发布')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function createOrder() {
+  try {
+    await api.post('/admin/orders', {
+      customerId: orderForm.value.customerId,
+      projectName: orderForm.value.projectName,
+      items: [{ productId: orderForm.value.productId, quantity: orderForm.value.quantity }]
+    })
+    ElMessage.success('草稿订单已创建')
+    orderDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function confirmOrder(id: number) {
+  try {
+    await api.post(`/admin/orders/${id}/confirm`)
+    ElMessage.success('订单已确认并锁定佣金快照')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+function openReceiptDialog(orderId: number) {
+  receiptForm.value = { orderId, amount: 10000, externalRef: 'BANK-' + Date.now() }
+  receiptDialog.value = true
+}
+
+async function createReceipt() {
+  try {
+    await api.post('/admin/receipts', receiptForm.value)
+    ElMessage.success('回款单已录入')
+    receiptDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function confirmReceipt(id: number) {
+  try {
+    await api.post(`/admin/receipts/${id}/confirm`)
+    ElMessage.success('回款已确认并触发佣金计提')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function previewSettlement() {
+  try {
+    await api.post('/admin/settlements/preview', {})
+    ElMessage.success('结算预览批次已生成')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function approveSettlement(id: number) {
+  try {
+    await api.post(`/admin/settlements/${id}/approve`)
+    ElMessage.success('结算批次已确认并释放可提现余额')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function approveWithdrawal(id: number) {
+  try {
+    await api.post(`/admin/withdrawals/${id}/approve`, { reason: '审核通过' })
+    ElMessage.success('提现已审批通过')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function rejectWithdrawal(id: number) {
+  const { value } = await ElMessageBox.prompt('请输入拒绝原因', '拒绝提现').catch(() => ({ value: '' }))
+  if (!value) return
+  try {
+    await api.post(`/admin/withdrawals/${id}/reject`, { reason: value })
+    ElMessage.success('提现已拒绝并解冻余额')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function recordPaymentPrompt(row: any) {
+  const { value } = await ElMessageBox.prompt('请输入银行转账流水号', '登记线下付款').catch(() => ({ value: '' }))
+  if (!value) return
+  try {
+    await api.post(`/admin/withdrawals/${row.id}/record-payment`, {
+      transactionNo: value,
+      actualAmount: row.requestedAmount,
+      deductionAmount: 0
+    })
+    ElMessage.success('已登记付款凭证')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+onMounted(() => {
+  if (token.value) refreshCurrent()
+})
+</script>
+
+<style scoped>
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 36px 32px;
+}
+.brand-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.brand-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 47, 167, 0.25);
+}
+.brand-head h1 {
+  margin: 0;
+  font-size: 20px;
+  color: #001d6c;
+}
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #475569;
+}
+.login-btn {
+  width: 100%;
+  height: 44px;
+  font-size: 15px;
+  margin-top: 8px;
+}
+.login-foot {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+  gap: 18px;
+  padding: 18px;
+}
+.sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px 18px;
+  border-bottom: 1px solid rgba(0, 47, 167, 0.1);
+}
+.side-logo {
+  width: 40px;
+  height: 40px;
+}
+.side-title {
+  font-weight: 800;
+  color: #002fa7;
+  font-size: 16px;
+}
+.side-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  flex: 1;
+}
+.nav-item {
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-item:hover {
+  background: rgba(0, 47, 167, 0.08);
+  color: #002fa7;
+}
+.nav-item.active {
+  background: linear-gradient(135deg, #002fa7, #1d4ed8);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(0, 47, 167, 0.24);
+}
+.side-user {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(0, 47, 167, 0.05);
+}
+.user-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: #001d6c;
+}
+.user-role {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.top-bar {
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  color: #001d6c;
+}
+.page-hint {
+  font-size: 12px;
+  color: #64748b;
+}
+.section-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.kpi-card {
+  padding: 20px;
+}
+.kpi-label {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.kpi-value {
+  font-size: 26px;
+  margin: 8px 0;
+}
+.kpi-sub {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.text-klein {
+  color: #002fa7;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+}
+.panel-box {
+  padding: 20px;
+}
+.box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.box-title {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #001d6c;
+}
+.box-head .box-title {
+  margin-bottom: 0;
+}
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.todo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(0, 47, 167, 0.1);
+  cursor: pointer;
+}
+.todo-item:hover {
+  background: rgba(0, 47, 167, 0.06);
+}
+.hint-line {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #475569;
+}
+@media (max-width: 960px) {
+  .admin-shell { flex-direction: column; padding: 10px; }
+  .sidebar { width: 100%; }
+  .nav-list { flex-direction: row; flex-wrap: wrap; }
+  .two-col { grid-template-columns: 1fr; }
+}
+</style>

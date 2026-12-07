@@ -1,0 +1,18 @@
+[Unit]
+Description=EJET Partner Channel Sales Management Server
+After=network.target mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=ejet
+Group=ejet
+WorkingDirectory=/opt/ejet-partner
+EnvironmentFile=/etc/ejet-partner/ejet-partner.env
+ExecStart=/usr/bin/java -Xms512m -Xmx1024m -Duser.timezone=UTC -jar /opt/ejet-partner/ejet-partner-server.jar
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+package com.ejet.partner.sales.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+@TableName("commission_rule_version")
+public class CommissionRuleVersion {
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    private String ruleId;
+    private Integer version;
+    private String scope; // ORDER_ITEM_SPECIAL, PARTNER_PRODUCT, PARTNER_CATEGORY, PARTNER_DEFAULT, CATEGORY_DEFAULT, PLATFORM_DEFAULT
+    private Long partnerId;
+    private Long categoryId;
+    private Long productId;
+    private String basisType; // TAX_INCLUDED, TAX_EXCLUDED
+    private BigDecimal rate;
+    private LocalDateTime validFrom;
+    private LocalDateTime validTo;
+    private String status; // DRAFT, PUBLISHED, RETIRED
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private Long createdBy;
+}

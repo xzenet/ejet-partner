@@ -1,0 +1,54 @@
+:root {
+  --klein-primary: #002fa7;
+  --klein-deep: #001d6c;
+  --klein-bright: #1d4ed8;
+  --klein-cyan: #38bdf8;
+  --van-primary-color: #002fa7;
+  --van-button-primary-background: #002fa7;
+  --van-button-primary-border-color: #002fa7;
+  --van-tabbar-item-active-color: #002fa7;
+  --van-nav-bar-title-text-color: #001d6c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #0f172a;
+  background:
+    radial-gradient(circle at 14% 10%, rgba(0, 47, 167, 0.16), transparent 40%),
+    radial-gradient(circle at 90% 18%, rgba(56, 189, 248, 0.22), transparent 42%),
+    radial-gradient(circle at 72% 88%, rgba(37, 99, 235, 0.14), transparent 42%),
+    linear-gradient(145deg, #eef3ff 0%, #e5eeff 52%, #f5f9ff 100%);
+  background-attachment: fixed;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 10px 30px rgba(0, 47, 167, 0.08);
+  border-radius: 18px;
+}
+
+.klein-hero {
+  background: linear-gradient(135deg, #002fa7 0%, #0b46d9 58%, #2563eb 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 16px 36px rgba(0, 47, 167, 0.28);
+  border-radius: 20px;
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}

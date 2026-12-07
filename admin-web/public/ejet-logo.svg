@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="kleinBg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#002FA7"/>
+      <stop offset="55%" stop-color="#0A45D8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="wingLeft" x1="18" y1="26" x2="80" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#BFDBFE"/>
+    </linearGradient>
+    <linearGradient id="wingRight" x1="102" y1="26" x2="40" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="0" y1="0" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Frosted Klein Blue Glass Emblem -->
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#kleinBg)"/>
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#glassShine)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+  <!-- Left Wing (Company / Platform) interlocking toward center -->
+  <path d="M24 44 C24 34 32 28 42 28 L66 28 C58 36 52 44 48 54 L72 54 C66 64 56 72 44 72 L36 72 C29 72 24 66 24 59 Z" fill="url(#wingLeft)" opacity="0.96"/>
+  <!-- Right Wing (Channel Partner) interlocking symmetrically for Win-Win -->
+  <path d="M96 76 C96 86 88 92 78 92 L54 92 C62 84 68 76 72 66 L48 66 C54 56 64 48 76 48 L84 48 C91 48 96 54 96 61 Z" fill="url(#wingRight)" opacity="0.96"/>
+  <!-- Central Win-Win Diamond Nexus -->
+  <polygon points="60,47 71,60 60,73 49,60" fill="#FFFFFF" stroke="#002FA7" stroke-width="2.5"/>
+  <circle cx="60" cy="60" r="4.5" fill="#002FA7"/>
+</svg>
