@@ -3,7 +3,7 @@
   <div v-if="!token" class="login-wrap">
     <WinWinTechBg />
     <header class="login-topbar">
-      <img src="./ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
+      <img :src="logoDark" alt="易捷渠道管理" class="login-top-logo" />
       <span class="portal-pill">公司管理中心</span>
     </header>
 
@@ -97,7 +97,7 @@
   <div v-else class="admin-shell">
     <aside class="sidebar glass-panel">
       <div class="side-brand">
-        <img src="./ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
+        <img :src="logoLight" alt="易捷渠道管理" class="side-logo" />
       </div>
       <nav class="nav-list">
         <button
@@ -556,6 +556,9 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api, { fmtMoney } from './api/client'
 import WinWinTechBg from './components/WinWinTechBg.vue'
+
+const logoDark = `${import.meta.env.BASE_URL}ejet-logo-dark.png`
+const logoLight = `${import.meta.env.BASE_URL}ejet-logo.png`
 
 const token = ref(localStorage.getItem('ejet_admin_token') || '')
 const user = ref<any>(JSON.parse(localStorage.getItem('ejet_admin_user') || 'null'))
