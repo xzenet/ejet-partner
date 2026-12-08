@@ -106,14 +106,14 @@
           v-for="t in navTabs"
           :key="t.key"
           :class="['side-btn', { active: activeTab === t.key }]"
-          :title="t.tip"
-          :data-tip="t.tip"
+
+
           @click="switchTab(t.key)"
         >
           {{ t.label }}
         </button>
       </nav>
-      <van-button size="small" round plain type="primary" block @click="doLogout" title="安全退出当前业务员账号">退出登录</van-button>
+      <van-button size="small" round plain type="primary" block @click="doLogout">退出登录</van-button>
     </aside>
 
     <!-- Main Content -->
@@ -193,10 +193,10 @@
         <div class="glass-card quick-box">
           <div class="section-title">快捷服务</div>
           <div class="quick-grid">
-            <button class="quick-btn" @click="switchTab('customers')" title="提交新客户与项目报备">客户报备</button>
-            <button class="quick-btn" @click="switchTab('products')" title="查看主推产品与适用佣金费率">产品中心</button>
-            <button class="quick-btn" @click="switchTab('earnings')" title="申请线下银行提现">申请提现</button>
-            <button class="quick-btn" @click="exportCsv" title="导出个人佣金对账单 CSV 文件">导出对账单</button>
+            <button class="quick-btn" @click="switchTab('customers')">客户报备</button>
+            <button class="quick-btn" @click="switchTab('products')">产品中心</button>
+            <button class="quick-btn" @click="switchTab('earnings')">申请提现</button>
+            <button class="quick-btn" @click="exportCsv">导出对账单</button>
           </div>
         </div>
 
@@ -242,7 +242,7 @@
             <van-field v-model="claimForm.region" label="所在省市" placeholder="如：上海市" />
             <van-field v-model="claimForm.demandNote" type="textarea" rows="2" autosize label="需求备注" placeholder="简述采购产品清单、竞争情况或需要公司支持的事项" />
             <div style="margin-top: 12px;">
-              <van-button round block type="primary" native-type="submit" title="提交完整客户与商机报备，审核通过即享保护期">提交客户报备</van-button>
+              <van-button round block type="primary" native-type="submit">提交客户报备</van-button>
             </div>
           </van-form>
         </div>
@@ -253,11 +253,11 @@
           <div v-for="c in customers" :key="c.id" class="info-card">
             <div class="ic-head">
               <strong>{{ c.legalName }}</strong>
-              <van-tag type="primary" plain :title="zhTip(c.protectionStage || c.status)">{{ zhLabel(c.protectionStage || c.status) }}</van-tag>
+              <van-tag type="primary" plain>{{ zhLabel(c.protectionStage || c.status) }}</van-tag>
             </div>
             <div class="ic-meta">{{ c.customerCode }} · {{ c.industry || '通用行业' }} · {{ c.region || '—' }}</div>
             <div v-if="(c.protectionStage || c.status) !== 'DEAL_BOUND'" style="margin-top:8px;">
-              <van-button size="mini" round plain type="primary" @click="renewProtection(c.id)" title="延长该客户的独占保护期，避免超期释放公海">申请续期保护</van-button>
+              <van-button size="mini" round plain type="primary" @click="renewProtection(c.id)">申请续期保护</van-button>
             </div>
           </div>
         </div>
@@ -267,7 +267,7 @@
           <div v-for="cl in claims" :key="cl.id" class="info-card">
             <div class="ic-head">
               <strong>{{ cl.submittedName }}</strong>
-              <van-tag :type="cl.status === 'APPROVED' ? 'success' : cl.status === 'REJECTED' ? 'danger' : 'warning'" :title="zhTip(cl.status)">
+              <van-tag :type="cl.status === 'APPROVED' ? 'success' : cl.status === 'REJECTED' ? 'danger' : 'warning'">
                 {{ zhLabel(cl.status) }}
               </van-tag>
             </div>
@@ -295,7 +295,7 @@
           <div v-for="o in orders" :key="o.id" class="info-card">
             <div class="ic-head">
               <strong>{{ o.projectName || o.orderNo }}</strong>
-              <van-tag type="primary" :title="zhTip(o.receiptStatus || o.status)">{{ zhLabel(o.receiptStatus || o.status) }}</van-tag>
+              <van-tag type="primary">{{ zhLabel(o.receiptStatus || o.status) }}</van-tag>
             </div>
             <div class="ic-meta">单号：{{ o.orderNo }} · 客户：{{ o.customerName }}</div>
             <div class="ic-row">
@@ -304,7 +304,7 @@
               <span class="klein-text">预计佣金：<b class="money">{{ fmtMoney(o.expectedCommission, hideAmount) }}</b></span>
             </div>
             <div style="margin-top:8px;">
-              <van-button size="mini" round plain type="primary" @click="openOrderTimeline(o.id)" title="查看该订单的脱敏计佣公式与回款释放流水">佣金穿透明细</van-button>
+              <van-button size="mini" round plain type="primary" @click="openOrderTimeline(o.id)">佣金穿透明细</van-button>
             </div>
           </div>
         </div>
@@ -322,7 +322,7 @@
           <div class="section-title">关联不可变账本流水</div>
           <div v-for="j in (timelineData?.journals || timelineData?.events || []).slice(0, 6)" :key="j.id || j.time" class="info-card">
             <div class="ic-head">
-              <span :title="zhTip(j.eventType || j.bizType)">{{ j.title || zhLabel(j.eventType || j.bizType) }}</span>
+              <span>{{ j.title || zhLabel(j.eventType || j.bizType) }}</span>
               <span class="ic-meta">{{ j.journalNo || j.time }}</span>
             </div>
             <div class="ic-meta">{{ j.reason || j.detail }}</div>
@@ -349,7 +349,7 @@
               </select>
             </div>
             <div style="margin-top: 12px;">
-              <van-button round block type="primary" native-type="submit" title="提交提现申请并冻结对应可提现余额">提交提现申请</van-button>
+              <van-button round block type="primary" native-type="submit">提交提现申请</van-button>
             </div>
           </van-form>
         </div>
@@ -362,14 +362,13 @@
               <strong class="money">{{ fmtMoney(w.requestedAmount ?? w.amount, hideAmount) }}</strong>
               <van-tag
                 :type="(w.state || w.status) === 'PAID' ? 'success' : (w.state || w.status) === 'REJECTED' ? 'danger' : 'warning'"
-                :title="zhTip(w.state || w.status)"
               >
                 {{ zhLabel(w.state || w.status) }}
               </van-tag>
             </div>
             <div class="ic-meta">{{ w.withdrawalNo }} · {{ w.accountSnapshotMasked || w.createdAt }}</div>
             <div v-if="(w.state || w.status) === 'REQUESTED' || (w.state || w.status) === 'PENDING_REVIEW'" style="margin-top:8px;">
-              <van-button size="mini" plain type="danger" @click="cancelWithdrawal(w.id)" title="撤回提现申请并立即解冻余额">撤回申请</van-button>
+              <van-button size="mini" plain type="danger" @click="cancelWithdrawal(w.id)">撤回申请</van-button>
             </div>
           </div>
         </div>
@@ -378,7 +377,7 @@
           <div class="section-title">佣金账本流水</div>
           <div v-for="j in journals" :key="j.id" class="info-card">
             <div class="ic-head">
-              <span :title="zhTip(j.eventType || j.bizType)">{{ zhLabel(j.eventType || j.bizType) }}</span>
+              <span>{{ zhLabel(j.eventType || j.bizType) }}</span>
               <span class="ic-meta">{{ j.occurredAt || j.createdAt }}</span>
             </div>
             <div class="ic-meta">{{ j.journalNo }} · {{ j.reason || j.remark }}</div>
@@ -395,7 +394,7 @@
           <div v-for="p in filteredProducts" :key="p.id" class="info-card">
             <div class="ic-head">
               <strong>{{ p.name }}</strong>
-              <van-tag type="primary" plain v-if="p.applicableRate !== null && p.applicableRate !== undefined" title="按当前生效佣金规则为您匹配的适用费率">
+              <van-tag type="primary" plain v-if="p.applicableRate !== null && p.applicableRate !== undefined">
                 适用费率 {{ (Number(p.applicableRate) * 100).toFixed(1) }}%
               </van-tag>
             </div>
@@ -416,7 +415,7 @@
           <div v-for="p in payees" :key="p.id" class="info-card" style="margin-top:10px;">
             <div class="ic-head">
               <strong>{{ p.bank || p.bankName }}</strong>
-              <van-tag :type="p.status === 'VERIFIED' ? 'success' : 'warning'" :title="zhTip(p.status)">{{ zhLabel(p.status) }}</van-tag>
+              <van-tag :type="p.status === 'VERIFIED' ? 'success' : 'warning'">{{ zhLabel(p.status) }}</van-tag>
             </div>
             <div class="ic-meta">户名：{{ p.holder || p.accountName }} · 账号：{{ p.accountMasked || p.accountNoMasked }}</div>
           </div>
@@ -429,11 +428,11 @@
             <van-field v-model="payeeForm.bank" label="开户银行" placeholder="如：中国工商银行上海分行" required />
             <van-field v-model="payeeForm.account" label="银行卡号" placeholder="请输入完整收款卡号（AES 加密存储）" required />
             <div style="margin-top: 12px;">
-              <van-button round block type="primary" native-type="submit" title="提交新收款银行账户供财务实名核验">提交收款账户</van-button>
+              <van-button round block type="primary" native-type="submit">提交收款账户</van-button>
             </div>
           </van-form>
           <div style="margin-top:16px;">
-            <van-button round block plain type="danger" @click="doLogout" title="退出当前渠道伙伴账号">退出当前账号</van-button>
+            <van-button round block plain type="danger" @click="doLogout">退出当前账号</van-button>
           </div>
         </div>
       </section>
@@ -441,11 +440,11 @@
 
     <!-- Mobile Bottom Tabbar -->
     <van-tabbar v-model="mobileNav" class="mobile-tabbar" @change="onMobileNavChange">
-      <van-tabbar-item name="home" icon="wap-home-o" title="查看佣金余额、职级进度与快捷服务">工作台</van-tabbar-item>
-      <van-tabbar-item name="customers" icon="friends-o" title="提交客户报备并查看归属保护客户">客户</van-tabbar-item>
-      <van-tabbar-item name="orders" icon="orders-o" title="查看名下客户订单与佣金穿透明细">订单</van-tabbar-item>
-      <van-tabbar-item name="earnings" icon="balance-o" title="申请提现并查阅复式佣金账本流水">收益</van-tabbar-item>
-      <van-tabbar-item name="profile" icon="user-o" title="查看个人资料、收款账户及安全退出">我的</van-tabbar-item>
+      <van-tabbar-item name="home" icon="wap-home-o">工作台</van-tabbar-item>
+      <van-tabbar-item name="customers" icon="friends-o">客户</van-tabbar-item>
+      <van-tabbar-item name="orders" icon="orders-o">订单</van-tabbar-item>
+      <van-tabbar-item name="earnings" icon="balance-o">收益</van-tabbar-item>
+      <van-tabbar-item name="profile" icon="user-o">我的</van-tabbar-item>
     </van-tabbar>
   </div>
 </template>
@@ -1099,25 +1098,6 @@ onMounted(() => {
 .side-btn:hover {
   background: rgba(0, 47, 167, 0.08);
   color: #002fa7;
-}
-.side-btn[data-tip]:hover::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: max-content;
-  max-width: 240px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.94);
-  color: #f8fafc;
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: normal;
-  box-shadow: 0 10px 26px rgba(2, 12, 42, 0.35);
-  z-index: 50;
-  pointer-events: none;
 }
 .side-btn.active {
   background: linear-gradient(135deg, #002fa7, #1d4ed8);

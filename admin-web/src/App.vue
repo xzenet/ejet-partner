@@ -100,26 +100,19 @@
         <img :src="logoLight" alt="易捷渠道管理" class="side-logo" />
       </div>
       <nav class="nav-list">
-        <el-tooltip
+        <button
           v-for="item in navItems"
           :key="item.key"
-          :content="item.tip"
-          placement="right"
-          effect="dark"
-          :show-after="150"
+          :class="['nav-item', { active: activeTab === item.key }]"
+          @click="switchTab(item.key)"
         >
-          <button
-            :class="['nav-item', { active: activeTab === item.key }]"
-            @click="switchTab(item.key)"
-          >
-            <span>{{ item.label }}</span>
-          </button>
-        </el-tooltip>
+          <span>{{ item.label }}</span>
+        </button>
       </nav>
       <div class="side-user">
         <div class="user-name">{{ user?.displayName }}</div>
-        <div class="user-role" :title="(user?.roles || []).map((r: string) => zhTip(r)).join('；')">{{ zhRoles(user?.roles) }}</div>
-        <el-button size="small" plain @click="doLogout" style="width:100%;margin-top:8px;" title="安全退出当前管理账号并清除本地会话">退出登录</el-button>
+        <div class="user-role">{{ zhRoles(user?.roles) }}</div>
+        <el-button size="small" plain @click="doLogout" style="width:100%;margin-top:8px;">退出登录</el-button>
       </div>
     </aside>
 
@@ -127,34 +120,34 @@
       <header class="top-bar glass-panel">
         <div>
           <h2 class="page-title">{{ currentTitle }}</h2>
-          <span class="page-hint" title="后台统一按标准 UTC 时间入账、按北京时间 (Asia/Shanghai) 计算业务日历，所有佣金变更写入不可变复式账本">
+          <span class="page-hint">
             标准时区记账 · 北京时间业务日历 · 复式不可变佣金账本
           </span>
         </div>
         <div class="top-actions">
-          <el-button type="primary" plain size="small" @click="refreshCurrent" title="重新拉取当前页面的最新业务数据">刷新数据</el-button>
+          <el-button type="primary" plain size="small" @click="refreshCurrent">刷新数据</el-button>
         </div>
       </header>
 
       <!-- 1. Dashboard -->
       <section v-if="activeTab === 'dashboard'" class="section-grid">
         <div class="kpi-grid">
-          <div class="klein-gradient-card kpi-card" title="已确认销售订单的总合同额、累计实收与剩余应收">
+          <div class="klein-gradient-card kpi-card">
             <div class="kpi-label">确认销售总额</div>
             <div class="kpi-value money">{{ fmtMoney(dash.totalSales) }}</div>
             <div class="kpi-sub">实收 {{ fmtMoney(dash.totalReceived) }} · 应收 {{ fmtMoney(dash.totalReceivable) }}</div>
           </div>
-          <div class="glass-panel kpi-card" title="按已确认订单快照核算的预计总佣金及待结算部分">
+          <div class="glass-panel kpi-card">
             <div class="kpi-label">预计总佣金</div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.expectedCommission) }}</div>
             <div class="kpi-sub">待结算 {{ fmtMoney(dash.pendingCommission) }}</div>
           </div>
-          <div class="glass-panel kpi-card" title="全部渠道伙伴当前可提现余额、提现审批冻结额及退款待抵扣额">
+          <div class="glass-panel kpi-card">
             <div class="kpi-label">可提现 / 冻结中</div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.availableCommission) }}</div>
             <div class="kpi-sub">冻结 {{ fmtMoney(dash.frozenCommission) }} · 待抵扣 {{ fmtMoney(dash.recoveryCommission) }}</div>
           </div>
-          <div class="glass-panel kpi-card" title="历史累计已线下转账打款给渠道伙伴的总佣金">
+          <div class="glass-panel kpi-card">
             <div class="kpi-label">累计已支付佣金</div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.paidCommission) }}</div>
             <div class="kpi-sub">伙伴 {{ dash.partnerCount || 0 }} · 客户 {{ dash.customerCount || 0 }} · 订单 {{ dash.orderCount || 0 }}</div>
@@ -175,15 +168,15 @@
           <div class="glass-panel panel-box">
             <h3 class="box-title">待办事项队列</h3>
             <div class="todo-list">
-              <div class="todo-item" @click="switchTab('claims')" title="点击进入客户报备审批箱处理待审申请">
+              <div class="todo-item" @click="switchTab('claims')">
                 <span>待审核客户报备</span>
                 <el-tag type="primary" effect="dark" round>{{ dash.pendingClaimCount || 0 }}</el-tag>
               </div>
-              <div class="todo-item" @click="switchTab('withdrawals')" title="点击进入结算与提现模块处理待审提现单">
+              <div class="todo-item" @click="switchTab('withdrawals')">
                 <span>待审批提现申请</span>
                 <el-tag type="warning" effect="dark" round>{{ dash.pendingWithdrawalCount || 0 }}</el-tag>
               </div>
-              <div class="todo-item" @click="switchTab('reconciliation')" title="点击进入复式不可变账本核验借贷平衡">
+              <div class="todo-item" @click="switchTab('reconciliation')">
                 <span>每日复式账本核对</span>
                 <el-tag type="success" round>立即核验</el-tag>
               </div>
@@ -197,8 +190,8 @@
         <div class="box-head">
           <h3 class="box-title">渠道业务员管理（点击伙伴姓名或「详情」查看名下客户与全部关联账务）</h3>
           <div style="display:flex;gap:8px;">
-            <el-button type="success" plain size="small" @click="runTierBonus" title="按自然月累计回款达标档位，从公司激励池发放阶梯冲刺奖（幂等防重）">发放月度阶梯冲刺奖</el-button>
-            <el-button type="primary" size="small" @click="openCreatePartner" title="创建新的渠道伙伴账号并配置职级、类型、引荐人与风控状态">新建渠道伙伴</el-button>
+            <el-button type="success" plain size="small" @click="runTierBonus">发放月度阶梯冲刺奖</el-button>
+            <el-button type="primary" size="small" @click="openCreatePartner">新建渠道伙伴</el-button>
           </div>
         </div>
         <el-table :data="partners" size="small">
@@ -218,7 +211,7 @@
           </el-table-column>
           <el-table-column prop="rankCode" label="职级" width="120">
             <template #default="{ row }">
-              <el-tag type="primary" effect="light" size="small" :title="zhTip(row.rankCode || 'BRONZE')">
+              <el-tag type="primary" effect="light" size="small">
                 {{ zhLabel(row.rankCode || 'BRONZE') }}
               </el-tag>
             </template>
@@ -232,7 +225,6 @@
                 :type="row.riskFrozen ? 'warning' : 'success'"
                 effect="plain"
                 size="small"
-                :title="row.riskFrozen ? '风控冻结中：暂停提现与新客户报备' : '风控状态正常'"
               >
                 {{ row.riskFrozen ? '已冻结' : '正常' }}
               </el-tag>
@@ -240,21 +232,21 @@
           </el-table-column>
           <el-table-column prop="status" label="状态" width="96">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" size="small" :title="zhTip(row.status)">
+              <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" size="small">
                 {{ zhLabel(row.status) }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="320" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="primary" link @click="openPartnerDetail(row.id)" title="查看名下客户、订单、余额、提现与培育网络">详情</el-button>
-              <el-button size="small" type="primary" plain @click="openEditPartner(row)" title="编辑伙伴编码、名称、类型、职级、风控或重置密码">编辑</el-button>
-              <el-button size="small" plain @click="bindReferrerPrompt(row)" title="绑定合规一级培育引荐人（仅限 1 级直推）">引荐人</el-button>
+              <el-button size="small" type="primary" link @click="openPartnerDetail(row.id)">详情</el-button>
+              <el-button size="small" type="primary" plain @click="openEditPartner(row)">编辑</el-button>
+              <el-button size="small" plain @click="bindReferrerPrompt(row)">引荐人</el-button>
               <el-button
                 size="small"
                 :type="row.status === 'ACTIVE' ? 'danger' : 'success'"
                 plain
-                :title="row.status === 'ACTIVE' ? '停用该伙伴并强制下线' : '重新启用该伙伴账号'"
+
                 @click="togglePartner(row)"
               >
                 {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
@@ -300,7 +292,6 @@
                 <el-tag
                   :type="row.status === 'APPROVED' ? 'success' : row.status === 'CONFLICT' ? 'warning' : 'info'"
                   size="small"
-                  :title="zhTip(row.status)"
                 >
                   {{ zhLabel(row.status) }}
                 </el-tag>
@@ -309,8 +300,8 @@
             <el-table-column label="操作" width="170">
               <template #default="{ row }">
                 <template v-if="row.status === 'SUBMITTED' || row.status === 'CONFLICT' || row.status === 'PENDING'">
-                  <el-button size="small" type="primary" @click="approveClaim(row.id)" title="批准该报备并锁定客户归属保护期">批准</el-button>
-                  <el-button size="small" type="danger" plain @click="rejectClaim(row.id)" title="驳回报备并填写原因">驳回</el-button>
+                  <el-button size="small" type="primary" @click="approveClaim(row.id)">批准</el-button>
+                  <el-button size="small" type="danger" plain @click="rejectClaim(row.id)">驳回</el-button>
                 </template>
               </template>
             </el-table-column>
@@ -326,7 +317,7 @@
             <el-table-column prop="partnerId" label="归属伙伴ID" width="100" />
             <el-table-column label="保护阶段" width="120">
               <template #default="{ row }">
-                <el-tag size="small" type="primary" effect="plain" :title="zhTip(row.protectionStage || row.status || 'ACTIVE')">
+                <el-tag size="small" type="primary" effect="plain">
                   {{ zhLabel(row.protectionStage || row.status || 'ACTIVE') }}
                 </el-tag>
               </template>
@@ -339,11 +330,10 @@
                   type="primary"
                   link
                   @click="promoteCustomerOpp(row)"
-                  title="将线索客户升级为商机保护期（延长独占保护）"
                 >
                   转商机保护
                 </el-button>
-                <el-button size="small" plain @click="transferCustomerPrompt(row)" title="将该客户归属转移给另一位伙伴（历史已确认订单佣金不变）">归属转移</el-button>
+                <el-button size="small" plain @click="transferCustomerPrompt(row)">归属转移</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -357,7 +347,7 @@
           <div class="glass-panel panel-box">
             <div class="box-head">
               <h3 class="box-title">产品类别管理（支持自定义添加）</h3>
-              <el-button type="primary" plain size="small" @click="openCategoryDialog()" title="自定义新增产品类别，如电脑硬件、服务器、软件、系统集成、广告等">+ 自定义类别</el-button>
+              <el-button type="primary" plain size="small" @click="openCategoryDialog()">+ 自定义类别</el-button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <el-tag
@@ -367,7 +357,7 @@
                 effect="light"
                 type="primary"
                 style="cursor:pointer;"
-                :title="`类别ID #${cat.id} · 点击可编辑名称`"
+
                 @click="openCategoryDialog(cat)"
               >
                 {{ cat.name }}
@@ -380,7 +370,7 @@
           <div class="glass-panel panel-box">
             <div class="box-head">
               <h3 class="box-title">渠道伙伴级别与晋升门槛（可自定义）</h3>
-              <el-button type="primary" plain size="small" @click="openRankDialog()" title="新增或调整渠道伙伴级别及累计回款晋升门槛">+ 自定义级别</el-button>
+              <el-button type="primary" plain size="small" @click="openRankDialog()">+ 自定义级别</el-button>
             </div>
             <el-table :data="ranks" size="small">
               <el-table-column prop="rankName" label="级别名称" width="110" />
@@ -403,7 +393,7 @@
         <div class="glass-panel panel-box">
           <div class="box-head">
             <h3 class="box-title">自定义佣金规则引擎（8 级优先级 · 支持按伙伴级别 / 产品类别 / 级别+产品自由组合）</h3>
-            <el-button type="primary" size="small" @click="openRuleDialog()" title="自定义新增按伙伴级别、产品类别、指定产品或组合维度的佣金规则">+ 自定义佣金规则</el-button>
+            <el-button type="primary" size="small" @click="openRuleDialog()">+ 自定义佣金规则</el-button>
           </div>
           <el-table :data="rules" size="small">
             <el-table-column label="规则编码" width="145">
@@ -411,7 +401,7 @@
             </el-table-column>
             <el-table-column label="适用维度" width="148">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain" type="primary" :title="zhTip(row.scope)">{{ zhLabel(row.scope) }}</el-tag>
+                <el-tag size="small" effect="plain" type="primary">{{ zhLabel(row.scope) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="匹配条件（级别 / 伙伴 / 类别 / 产品）" min-width="210">
@@ -419,7 +409,7 @@
             </el-table-column>
             <el-table-column label="计提模式" width="135">
               <template #default="{ row }">
-                <span :title="zhTip(row.calcMode || 'FIXED_RATE')">{{ zhLabel(row.calcMode || 'FIXED_RATE') }}</span>
+                <span>{{ zhLabel(row.calcMode || 'FIXED_RATE') }}</span>
               </template>
             </el-table-column>
             <el-table-column label="费率" width="90" align="right">
@@ -427,21 +417,21 @@
             </el-table-column>
             <el-table-column label="计佣口径" width="105">
               <template #default="{ row }">
-                <span :title="zhTip(row.basisType)">{{ zhLabel(row.basisType) }}</span>
+                <span>{{ zhLabel(row.basisType) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="状态" width="105">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'PUBLISHED' ? 'success' : row.status === 'RETIRED' ? 'info' : 'warning'" :title="zhTip(row.status)">
+                <el-tag size="small" :type="row.status === 'PUBLISHED' ? 'success' : row.status === 'RETIRED' ? 'info' : 'warning'">
                   {{ zhLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="185" fixed="right">
               <template #default="{ row }">
-                <el-button size="small" type="primary" link @click="openRuleDialog(row)" title="修改规则维度、费率、计提模式或匹配目标">编辑</el-button>
-                <el-button v-if="row.status !== 'PUBLISHED'" size="small" type="success" plain @click="publishRule(row.id)" title="发布生效并参与订单佣金计算">发布</el-button>
-                <el-button v-if="row.status === 'PUBLISHED'" size="small" type="danger" link @click="retireRule(row.id)" title="停用归档该条规则，不再匹配新订单">停用</el-button>
+                <el-button size="small" type="primary" link @click="openRuleDialog(row)">编辑</el-button>
+                <el-button v-if="row.status !== 'PUBLISHED'" size="small" type="success" plain @click="publishRule(row.id)">发布</el-button>
+                <el-button v-if="row.status === 'PUBLISHED'" size="small" type="danger" link @click="retireRule(row.id)">停用</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -451,7 +441,7 @@
         <div class="glass-panel panel-box">
           <div class="box-head">
             <h3 class="box-title">产品与解决方案目录（成本独立授权）</h3>
-            <el-button type="primary" size="small" @click="openProductDialog()" title="新增产品或解决方案并配置所属类别、对外售价与内部成本">新增产品</el-button>
+            <el-button type="primary" size="small" @click="openProductDialog()">新增产品</el-button>
           </div>
           <el-table :data="products" size="small">
             <el-table-column prop="sku" label="产品编码" width="135" />
@@ -472,14 +462,14 @@
             </el-table-column>
             <el-table-column label="状态" width="95">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'info'" :title="zhTip(row.status)">
+                <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'info'">
                   {{ zhLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="90">
               <template #default="{ row }">
-                <el-button size="small" type="primary" link @click="openProductDialog(row)" title="编辑产品名称、类别、售价与内部成本">编辑</el-button>
+                <el-button size="small" type="primary" link @click="openProductDialog(row)">编辑</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -491,7 +481,7 @@
         <div class="glass-panel panel-box">
           <div class="box-head">
             <h3 class="box-title">销售合同与订单（确认即锁快照）</h3>
-            <el-button type="primary" size="small" @click="orderDialog = true" title="创建草稿销售订单，确认后自动锁定伙伴与佣金快照">新建草稿订单</el-button>
+            <el-button type="primary" size="small" @click="orderDialog = true">新建草稿订单</el-button>
           </div>
           <el-table :data="orders" size="small">
             <el-table-column prop="orderNo" label="订单编号" width="190" />
@@ -507,15 +497,15 @@
             </el-table-column>
             <el-table-column label="状态" width="105">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'CONFIRMED' ? 'success' : 'info'" :title="zhTip(row.status)">
+                <el-tag size="small" :type="row.status === 'CONFIRMED' ? 'success' : 'info'">
                   {{ zhLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="180">
               <template #default="{ row }">
-                <el-button v-if="row.status === 'DRAFT'" size="small" type="primary" @click="confirmOrder(row.id)" title="确认订单并永久锁定归属伙伴与佣金费率快照">确认锁快照</el-button>
-                <el-button v-else size="small" plain @click="openReceiptDialog(row.id)" title="为该已确认订单录入客户银行回款单">录入回款</el-button>
+                <el-button v-if="row.status === 'DRAFT'" size="small" type="primary" @click="confirmOrder(row.id)">确认锁快照</el-button>
+                <el-button v-else size="small" plain @click="openReceiptDialog(row.id)">录入回款</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -537,14 +527,14 @@
             <el-table-column prop="externalRef" label="外部凭证号" />
             <el-table-column label="状态" width="105">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'CONFIRMED' ? 'success' : 'warning'" :title="zhTip(row.status)">
+                <el-tag size="small" :type="row.status === 'CONFIRMED' ? 'success' : 'warning'">
                   {{ zhLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="130">
               <template #default="{ row }">
-                <el-button v-if="row.status === 'DRAFT' || row.status === 'PENDING'" size="small" type="success" @click="confirmReceipt(row.id)" title="财务核实到账并触发按比例佣金释放">财务确认</el-button>
+                <el-button v-if="row.status === 'DRAFT' || row.status === 'PENDING'" size="small" type="success" @click="confirmReceipt(row.id)">财务确认</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -556,7 +546,7 @@
         <div class="glass-panel panel-box">
           <div class="box-head">
             <h3 class="box-title">月度结算批次</h3>
-            <el-button type="primary" size="small" @click="previewSettlement" title="按结算周期生成待释放佣金的结算预览批次">预览生成结算批次</el-button>
+            <el-button type="primary" size="small" @click="previewSettlement">预览生成结算批次</el-button>
           </div>
           <el-table :data="settlements" size="small">
             <el-table-column label="批次号" width="200">
@@ -567,14 +557,14 @@
             </el-table-column>
             <el-table-column label="状态" width="120">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : 'warning'" :title="zhTip(row.status)">
+                <el-tag size="small" :type="row.status === 'APPROVED' ? 'success' : 'warning'">
                   {{ zhLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="140">
               <template #default="{ row }">
-                <el-button v-if="row.status === 'PREVIEW'" size="small" type="success" @click="approveSettlement(row.id)" title="批准该结算批次并将佣金释放至可提现余额">确认释放</el-button>
+                <el-button v-if="row.status === 'PREVIEW'" size="small" type="success" @click="approveSettlement(row.id)">确认释放</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -594,7 +584,6 @@
                 <el-tag
                   :type="(row.state || row.status) === 'PAID' ? 'success' : (row.state || row.status) === 'PAYMENT_REVIEW' ? 'danger' : 'warning'"
                   size="small"
-                  :title="zhTip(row.state || row.status)"
                 >
                   {{ zhLabel(row.state || row.status) }}
                 </el-tag>
@@ -602,9 +591,9 @@
             </el-table-column>
             <el-table-column label="操作" width="260">
               <template #default="{ row }">
-                <el-button v-if="(row.state || row.status) === 'REQUESTED' || (row.state || row.status) === 'PENDING_REVIEW'" size="small" type="primary" @click="approveWithdrawal(row.id)" title="财务初审通过，流转至出纳待打款">审核通过</el-button>
-                <el-button v-if="['REQUESTED', 'PENDING_REVIEW', 'PAYMENT_PENDING'].includes(row.state || row.status)" size="small" type="danger" plain @click="rejectWithdrawal(row.id)" title="拒绝提现并解冻退回伙伴可提现余额">拒绝</el-button>
-                <el-button v-if="(row.state || row.status) === 'PAYMENT_PENDING' || (row.state || row.status) === 'APPROVED'" size="small" type="success" @click="recordPaymentPrompt(row)" title="出纳登记线下银行转账流水号完成核销">登记已付款</el-button>
+                <el-button v-if="(row.state || row.status) === 'REQUESTED' || (row.state || row.status) === 'PENDING_REVIEW'" size="small" type="primary" @click="approveWithdrawal(row.id)">审核通过</el-button>
+                <el-button v-if="['REQUESTED', 'PENDING_REVIEW', 'PAYMENT_PENDING'].includes(row.state || row.status)" size="small" type="danger" plain @click="rejectWithdrawal(row.id)">拒绝</el-button>
+                <el-button v-if="(row.state || row.status) === 'PAYMENT_PENDING' || (row.state || row.status) === 'APPROVED'" size="small" type="success" @click="recordPaymentPrompt(row)">登记已付款</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -632,7 +621,7 @@
             <el-table-column prop="journalNo" label="账本流水号" width="190" />
             <el-table-column label="业务类型" width="150">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain" :title="zhTip(row.eventType || row.bizType)">
+                <el-tag size="small" effect="plain">
                   {{ zhLabel(row.eventType || row.bizType) }}
                 </el-tag>
               </template>
@@ -646,19 +635,18 @@
                     :key="e.id"
                     size="small"
                     :type="Number(e.signedAmount) >= 0 ? 'success' : 'info'"
-                    :title="zhTip(e.accountBucket)"
                   >
                     {{ zhLabel(e.accountBucket) }}: {{ Number(e.signedAmount) >= 0 ? '+' : '' }}{{ e.signedAmount }}
                   </el-tag>
-                  <el-tag size="small" type="primary" title="复式账本单笔借贷净和恒为 0">借贷净和={{ row.netSum }}</el-tag>
+                  <el-tag size="small" type="primary">借贷净和={{ row.netSum }}</el-tag>
                 </div>
                 <span v-else class="money">{{ fmtMoney(row.amount) }} {{ row.remark ? '· ' + row.remark : '' }}</span>
               </template>
             </el-table-column>
             <el-table-column label="对账状态" width="130">
               <template #default="{ row }">
-                <el-tag v-if="row.reconciledFlag === 1" type="success" size="small" title="财务已完成人工复核勾对">已核对</el-tag>
-                <el-button v-else size="small" plain type="primary" @click="markJournal(row.id)" title="标记该笔账本流水已完成财务勾对">标记已核对</el-button>
+                <el-tag v-if="row.reconciledFlag === 1" type="success" size="small">已核对</el-tag>
+                <el-button v-else size="small" plain type="primary" @click="markJournal(row.id)">标记已核对</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -675,7 +663,7 @@
             </el-table-column>
             <el-table-column label="动作" width="160">
               <template #default="{ row }">
-                <span :title="zhTip(row.action)">{{ zhLabel(row.action) }}</span>
+                <span>{{ zhLabel(row.action) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="对象" width="120">
@@ -799,10 +787,10 @@
             <div>
               <strong class="detail-name">{{ partnerDetail.partner?.displayName }}</strong>
               <el-tag size="small" type="primary" style="margin-left:8px;">ID: {{ partnerDetail.partner?.id }}</el-tag>
-              <el-tag size="small" effect="light" style="margin-left:6px;" :title="zhTip(partnerDetail.partner?.rankCode || 'BRONZE')">
+              <el-tag size="small" effect="light" style="margin-left:6px;">
                 {{ zhLabel(partnerDetail.partner?.rankCode || 'BRONZE') }}
               </el-tag>
-              <el-tag size="small" :type="partnerDetail.partner?.status === 'ACTIVE' ? 'success' : 'danger'" style="margin-left:6px;" :title="zhTip(partnerDetail.partner?.status)">
+              <el-tag size="small" :type="partnerDetail.partner?.status === 'ACTIVE' ? 'success' : 'danger'" style="margin-left:6px;">
                 {{ zhLabel(partnerDetail.partner?.status) }}
               </el-tag>
             </div>
@@ -826,27 +814,27 @@
 
         <!-- Financial & Commission Balances -->
         <div class="bal-grid">
-          <div class="bal-box bal-primary" title="已完成结算、伙伴随时可申请提现的余额">
+          <div class="bal-box bal-primary">
             <div class="bal-label">可提现余额</div>
             <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.available) }}</div>
           </div>
-          <div class="bal-box" title="回款已释放但尚未完成月度结算审批的佣金">
+          <div class="bal-box">
             <div class="bal-label">待结算佣金</div>
             <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.pending) }}</div>
           </div>
-          <div class="bal-box" title="已提交提现申请、审核打款期间临时冻结的金额">
+          <div class="bal-box">
             <div class="bal-label">提现冻结中</div>
             <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.frozen) }}</div>
           </div>
-          <div class="bal-box" title="历史累计已线下转账打款给该伙伴的总佣金">
+          <div class="bal-box">
             <div class="bal-label">累计已发放</div>
             <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.paid) }}</div>
           </div>
-          <div class="bal-box" title="客户退款产生的待从后续佣金中自动抵扣的金额">
+          <div class="bal-box">
             <div class="bal-label">退款待抵扣</div>
             <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.recovery) }}</div>
           </div>
-          <div class="bal-box" title="代扣税费或其他协议约定扣减项累计金额">
+          <div class="bal-box">
             <div class="bal-label">累计扣减</div>
             <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.deduction) }}</div>
           </div>
@@ -863,7 +851,7 @@
               <el-table-column prop="region" label="地区" width="90" />
               <el-table-column label="状态/保护期" width="120">
                 <template #default="{ row }">
-                  <el-tag size="small" type="primary" effect="plain" :title="zhTip(row.protectionStage || row.status || 'ACTIVE')">
+                  <el-tag size="small" type="primary" effect="plain">
                     {{ zhLabel(row.protectionStage || row.status || 'ACTIVE') }}
                   </el-tag>
                 </template>
@@ -886,7 +874,7 @@
               </el-table-column>
               <el-table-column label="状态" width="105">
                 <template #default="{ row }">
-                  <el-tag size="small" :title="zhTip(row.status)">{{ zhLabel(row.status) }}</el-tag>
+                  <el-tag size="small">{{ zhLabel(row.status) }}</el-tag>
                 </template>
               </el-table-column>
             </el-table>
@@ -901,7 +889,7 @@
               </el-table-column>
               <el-table-column label="状态" width="130">
                 <template #default="{ row }">
-                  <el-tag size="small" :title="zhTip(row.state || row.status)">{{ zhLabel(row.state || row.status) }}</el-tag>
+                  <el-tag size="small">{{ zhLabel(row.state || row.status) }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column prop="createdAt" label="申请时间" />
@@ -912,7 +900,7 @@
               <el-table-column prop="journalNo" label="流水号" width="150" />
               <el-table-column label="业务类型" width="145">
                 <template #default="{ row }">
-                  <span :title="zhTip(row.eventType || row.bizType)">{{ zhLabel(row.eventType || row.bizType) }}</span>
+                  <span>{{ zhLabel(row.eventType || row.bizType) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="金额" align="right" width="110">
@@ -938,7 +926,7 @@
               </el-table-column>
               <el-table-column label="状态" width="105">
                 <template #default="{ row }">
-                  <el-tag size="small" :title="zhTip(row.status)">{{ zhLabel(row.status) }}</el-tag>
+                  <el-tag size="small">{{ zhLabel(row.status) }}</el-tag>
                 </template>
               </el-table-column>
             </el-table>
@@ -952,12 +940,12 @@
               <el-table-column prop="displayName" label="伙伴名称" />
               <el-table-column label="职级" width="110">
                 <template #default="{ row }">
-                  <span :title="zhTip(row.rankCode || 'BRONZE')">{{ zhLabel(row.rankCode || 'BRONZE') }}</span>
+                  <span>{{ zhLabel(row.rankCode || 'BRONZE') }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="状态" width="95">
                 <template #default="{ row }">
-                  <span :title="zhTip(row.status)">{{ zhLabel(row.status) }}</span>
+                  <span>{{ zhLabel(row.status) }}</span>
                 </template>
               </el-table-column>
             </el-table>
@@ -969,7 +957,7 @@
               <el-table-column prop="accountMasked" label="卡号（脱敏）" />
               <el-table-column label="审核状态" width="100">
                 <template #default="{ row }">
-                  <el-tag size="small" :type="row.status === 'VERIFIED' ? 'success' : 'warning'" :title="zhTip(row.status)">{{ zhLabel(row.status) }}</el-tag>
+                  <el-tag size="small" :type="row.status === 'VERIFIED' ? 'success' : 'warning'">{{ zhLabel(row.status) }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column label="操作" width="120">
