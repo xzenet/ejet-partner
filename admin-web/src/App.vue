@@ -3,7 +3,7 @@
   <div v-if="!token" class="login-wrap">
     <WinWinTechBg />
     <header class="login-topbar">
-      <img src="/ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
+      <img src="./ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
       <span class="portal-pill">公司管理中心</span>
     </header>
 
@@ -97,7 +97,7 @@
   <div v-else class="admin-shell">
     <aside class="sidebar glass-panel">
       <div class="side-brand">
-        <img src="/ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
+        <img src="./ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
       </div>
       <nav class="nav-list">
         <button

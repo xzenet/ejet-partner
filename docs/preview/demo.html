@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EJET 渠道销售管理平台 — 交互演示</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #0f172a;
+      background:
+        radial-gradient(circle at 10% 12%, rgba(0, 47, 167, 0.18), transparent 36%),
+        radial-gradient(circle at 88% 16%, rgba(56, 189, 248, 0.24), transparent 38%),
+        radial-gradient(circle at 78% 88%, rgba(37, 99, 235, 0.15), transparent 40%),
+        linear-gradient(135deg, #eef3ff 0%, #e3ecff 50%, #f5f9ff 100%);
+      background-attachment: fixed;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 12px 32px rgba(0, 47, 167, 0.09);
+    }
+    .glass-strong {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 16px 40px rgba(0, 47, 167, 0.12);
+    }
+    .klein-hero {
+      background: linear-gradient(135deg, #002fa7 0%, #0b46d9 58%, #2563eb 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 16px 36px rgba(0, 47, 167, 0.28);
+    }
+    .money { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .btn-klein {
+      background: linear-gradient(135deg, #002fa7, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(0, 47, 167, 0.24);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn-klein:hover { opacity: 0.94; transform: translateY(-1px); }
+    .btn-klein:active { transform: translateY(0); }
+    .h5-frame {
+      max-width: 390px;
+      margin: 0 auto;
+      border-radius: 30px;
+      border: 6px solid rgba(0, 47, 167, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 47, 167, 0.22);
+      overflow: hidden;
+    }
+    .toast-anim {
+      animation: fadeSlide 0.25s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl text-sm font-medium text-white shadow-xl toast-anim"></div>
+
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- Top Interactive Switcher Bar -->
+    <header class="glass-strong rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- EJET Win-Win Klein Blue Glass Logo -->
+        <svg class="w-11 h-11 shrink-0 rounded-xl shadow-md" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="kleinBg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#002FA7"/>
+              <stop offset="55%" stop-color="#0A45D8"/>
+              <stop offset="100%" stop-color="#2563EB"/>
+            </linearGradient>
+            <linearGradient id="wingLeft" x1="18" y1="26" x2="80" y2="94" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#BFDBFE"/>
+            </linearGradient>
+            <linearGradient id="wingRight" x1="102" y1="26" x2="40" y2="94" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#E0F2FE"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#kleinBg)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+          <path d="M24 44 C24 34 32 28 42 28 L66 28 C58 36 52 44 48 54 L72 54 C66 64 56 72 44 72 L36 72 C29 72 24 66 24 59 Z" fill="url(#wingLeft)"/>
+          <path d="M96 76 C96 86 88 92 78 92 L54 92 C62 84 68 76 72 66 L48 66 C54 56 64 48 76 48 L84 48 C91 48 96 54 96 61 Z" fill="url(#wingRight)"/>
+          <polygon points="60,47 71,60 60,73 49,60" fill="#FFFFFF" stroke="#002FA7" stroke-width="2.5"/>
+          <circle cx="60" cy="60" r="4.5" fill="#002FA7"/>
+        </svg>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-[#001D6C] leading-tight">EJET 渠道销售管理平台</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[#002FA7]/10 text-[#002FA7] font-semibold">交互式全流程演示</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">克莱因蓝玻璃拟态 · 合作共赢 Logo · 实时复式账本与严格数据隔离</p>
+        </div>
+      </div>
+
+      <!-- Perspective Switcher -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="setRole('admin')" id="btn-role-admin" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition">公司管理后台</button>
+        <button onclick="setRole('partner_a')" id="btn-role-partner_a" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition">业务员 A（张明远）</button>
+        <button onclick="setRole('partner_b')" id="btn-role-partner_b" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition">业务员 B（李思齐）</button>
+        <button onclick="toggleH5()" id="btn-h5" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#002FA7]/25 text-[#002FA7] bg-white/70 cursor-pointer">切换手机 H5 视图</button>
+        <button onclick="resetDemo()" class="px-2.5 py-1.5 rounded-xl text-xs text-slate-600 hover:text-[#002FA7] bg-white/60 border border-slate-200 cursor-pointer">重置演示数据</button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Viewport -->
+    <div id="app-root"></div>
+  </div>
+
+  <script>
+    // ==================== Stateful Domain Engine (mirrors backend BigDecimal & Double-Entry rules) ====================
+    const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    const fmt = (n, hide = false) => hide ? '¥****.**' : '¥' + round2(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    let state = {};
+    let currentRole = 'admin';
+    let adminTab = 'dashboard';
+    let partnerTab = 'home';
+    let hideAmount = false;
+    let h5Mode = false;
+
+    function initState() {
+      state = {
+        partners: [
+          { id: 1, code: 'PRT-DEMO-A', name: '张明远', status: 'ACTIVE', bank: '中国工商银行', maskedAcct: '6222 **** **** 4455' },
+          { id: 2, code: 'PRT-DEMO-B', name: '李思齐', status: 'ACTIVE', bank: '中国农业银行', maskedAcct: '6228 **** **** 6655' }
+        ],
+        balances: {
+          1: { pending: 2900.00, available: 1800.00, frozen: 0.00, paid: 3200.00, recovery: 0.00 },
+          2: { pending: 0.00, available: 1200.00, frozen: 0.00, paid: 2400.00, recovery: 0.00 }
+        },
+        customers: [
+          { id: 101, code: 'CUST-A1', name: '华东智造科技有限公司', industry: '智能制造', region: '上海市', partnerId: 1 },
+          { id: 102, code: 'CUST-A2', name: '星辰数字政务中心', industry: '政企服务', region: '杭州市', partnerId: 1 },
+          { id: 201, code: 'CUST-B1', name: '南方能源集团信息部', industry: '能源电力', region: '深圳市', partnerId: 2 },
+          { id: 202, code: 'CUST-B2', name: '启航生物医药研究院', industry: '生物医药', region: '苏州市', partnerId: 2 }
+        ],
+        claims: [
+          { id: 1, partnerId: 1, name: '江浙人工智能实验室', industry: '科研院所', region: '南京市', status: 'SUBMITTED', note: '拟采购 AI 算力服务器 2 台' }
+        ],
+        products: [
+          { sku: 'EJET-XC-001', name: 'EJET 信创桌面终端 X1', spec: '麒麟OS / 16G / 512G', price: 6000, cost: 4300, rate: 0.03, unit: '台' },
+          { sku: 'EJET-SRV-002', name: 'EJET AI 算力服务器 S8', spec: '双路至强 / 8×GPU', price: 180000, cost: 138000, rate: 0.03, unit: '台' },
+          { sku: 'EJET-SW-003', name: 'EJET 智能办公协同平台 V3', spec: '私有化部署 / 100并发', price: 40000, cost: 12000, rate: 0.10, unit: '套' },
+          { sku: 'EJET-AI-004', name: 'EJET 企业级 AI 智能体方案', spec: '本地大模型 + 知识库', price: 120000, cost: 52000, rate: 0.10, unit: '套' }
+        ],
+        orders: [
+          {
+            id: 1001, orderNo: 'ORD-202612-001', customerId: 101, partnerId: 1,
+            projectName: '信创办公与协同平台一期（FIN-01标准示例）',
+            status: 'CONFIRMED', gross: 100000.00, received: 50000.00, expectedComm: 5800.00,
+            items: [
+              { name: 'EJET 信创桌面终端 X1 ×10', gross: 60000, rate: 0.03, received: 30000, accrued: 900 },
+              { name: 'EJET 智能办公协同平台 V3 ×1', gross: 40000, rate: 0.10, received: 20000, accrued: 2000 }
+            ]
+          },
+          {
+            id: 1002, orderNo: 'ORD-202612-002', customerId: 201, partnerId: 2,
+            projectName: '能源调度 AI 智能体试点',
+            status: 'CONFIRMED', gross: 120000.00, received: 120000.00, expectedComm: 12000.00,
+            items: [
+              { name: 'EJET 企业级 AI 智能体方案 ×1', gross: 120000, rate: 0.10, received: 120000, accrued: 12000 }
+            ]
+          }
+        ],
+        withdrawals: [
+          { id: 501, no: 'WDR-202612-001', partnerId: 1, amount: 3200.00, state: 'PAID', acct: '中国工商银行 / 张明远 / 6222 **** **** 4455', txNo: 'BANK-20261205-8821' }
+        ],
+        journals: [
+          {
+            no: 'JRN-202612-001', partnerId: 1, event: 'ACCRUAL', reason: '首期回款 ¥50,000 比例分配计佣（电脑 ¥900 + 软件 ¥2,000）',
+            time: '2026-12-02 09:15 UTC',
+            entries: [
+              { bucket: 'SOURCE', amount: -2900.00 },
+              { bucket: 'PENDING', amount: +2900.00 }
+            ]
+          },
+          {
+            no: 'JRN-202612-002', partnerId: 1, event: 'SETTLEMENT', reason: '上月结算批次释放至可提现',
+            time: '2026-12-01 01:00 UTC',
+            entries: [
+              { bucket: 'PENDING', amount: -5000.00 },
+              { bucket: 'AVAILABLE', amount: +5000.00 }
+            ]
+          },
+          {
+            no: 'JRN-202612-003', partnerId: 1, event: 'WITHDRAWAL_PAID', reason: '提现完成线下打款（凭证 BANK-20261205-8821）',
+            time: '2026-12-05 06:30 UTC',
+            entries: [
+              { bucket: 'AVAILABLE', amount: -3200.00 },
+              { bucket: 'PAID', amount: +3200.00 }
+            ]
+          }
+        ]
+      };
+    }
+
+    function showToast(msg, type = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl text-sm font-medium text-white shadow-xl toast-anim ${
+        type === 'err' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-[#002FA7]'
+      }`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function postJournal(partnerId, event, reason, entries) {
+      const sum = round2(entries.reduce((a, b) => a + b.amount, 0));
+      if (sum !== 0) throw new Error('Double-entry sum != 0');
+      const bal = state.balances[partnerId];
+      for (const e of entries) {
+        if (e.bucket === 'PENDING') bal.pending = round2(bal.pending + e.amount);
+        if (e.bucket === 'AVAILABLE') bal.available = round2(bal.available + e.amount);
+        if (e.bucket === 'FROZEN') bal.frozen = round2(bal.frozen + e.amount);
+        if (e.bucket === 'PAID') bal.paid = round2(bal.paid + e.amount);
+        if (e.bucket === 'RECOVERY') bal.recovery = round2(bal.recovery + e.amount);
+      }
+      state.journals.unshift({
+        no: 'JRN-' + String(Date.now()).slice(-6),
+        partnerId, event, reason,
+        time: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
+        entries
+      });
+    }
+
+    // ==================== Interactive Business Actions ====================
+    function actReceiveBalance() {
+      const o = state.orders[0];
+      if (o.received >= o.gross) return showToast('该订单已全额回款，超收款不会产生额外佣金（FIN-04）', 'warn');
+      o.received = 100000.00;
+      o.items[0].received = 60000; o.items[0].accrued = 1800;
+      o.items[1].received = 40000; o.items[1].accrued = 4000;
+      postJournal(1, 'ACCRUAL', '余款 ¥50,000 确认回款释放剩余佣金 ¥2,900（FIN-01）', [
+        { bucket: 'SOURCE', amount: -2900.00 },
+        { bucket: 'PENDING', amount: +2900.00 }
+      ]);
+      showToast('余款 ¥50,000 已确认！张明远待结算佣金 +¥2,900.00');
+      render();
+    }
+
+    function actRefundSoftware() {
+      const o = state.orders[0];
+      const sw = o.items[1];
+      if (sw.received < 10000) return showToast('软件模块已无可退实收金额', 'warn');
+      o.received = round2(o.received - 10000);
+      sw.received = round2(sw.received - 10000);
+      sw.accrued = round2(sw.accrued - 1000);
+      const bal = state.balances[1];
+      let rem = 1000.00;
+      const entries = [];
+      const fromP = Math.min(rem, bal.pending);
+      if (fromP > 0) { entries.push({ bucket: 'PENDING', amount: -fromP }, { bucket: 'SOURCE', amount: +fromP }); rem = round2(rem - fromP); }
+      if (rem > 0) {
+        const fromA = Math.min(rem, bal.available);
+        if (fromA > 0) { entries.push({ bucket: 'AVAILABLE', amount: -fromA }, { bucket: 'SOURCE', amount: +fromA }); rem = round2(rem - fromA); }
+      }
+      if (rem > 0) { entries.push({ bucket: 'RECOVERY', amount: +rem }, { bucket: 'SOURCE', amount: -rem }); }
+      postJournal(1, 'REFUND_REVERSAL', '软件退款 ¥10,000 冲减佣金 ¥1,000（FIN-05/06）', entries);
+      showToast('软件退款 ¥10,000 已确认，佣金精准冲减 ¥1,000.00！');
+      render();
+    }
+
+    function actSettleAll() {
+      const bal = state.balances[1];
+      if (bal.pending <= 0) return showToast('当前暂无待结算佣金', 'warn');
+      let rem = bal.pending;
+      const entries = [];
+      if (bal.recovery > 0) {
+        const off = Math.min(rem, bal.recovery);
+        entries.push({ bucket: 'PENDING', amount: -off }, { bucket: 'RECOVERY', amount: -off }, { bucket: 'SOURCE', amount: round2(off * 2) });
+        rem = round2(rem - off);
+      }
+      if (rem > 0) {
+        entries.push({ bucket: 'PENDING', amount: -rem }, { bucket: 'AVAILABLE', amount: +rem });
+      }
+      postJournal(1, 'SETTLEMENT', '财务确认月度结算批次（自动优先抵扣待抵扣额）', entries);
+      showToast('月度结算已释放至可提现余额！');
+      render();
+    }
+
+    function actSubmitClaim(partnerId) {
+      const nameInput = document.getElementById('claim-name');
+      const regionInput = document.getElementById('claim-region');
+      const name = (nameInput?.value || '').trim();
+      if (!name) return showToast('请输入客户单位名称', 'err');
+      const norm = name.replace(/\s+/g, '').toUpperCase();
+      const conflict = state.customers.some(c => c.name.replace(/\s+/g, '').toUpperCase() === norm);
+      state.claims.unshift({
+        id: Date.now(), partnerId, name,
+        industry: '政企/科技', region: regionInput?.value || '上海市',
+        status: conflict ? 'CONFLICT' : 'SUBMITTED', note: '门户自助报备'
+      });
+      if (conflict) {
+        showToast('报备已提交，系统检测到潜在重复线索，已转交管理员核查（不泄露他人信息）', 'warn');
+      } else {
+        showToast('客户报备已提交，等待管理员审核');
+      }
+      render();
+    }
+
+    function actApproveClaim(id) {
+      const cl = state.claims.find(c => c.id === id);
+      if (!cl) return;
+      const exists = state.customers.some(c => c.name.replace(/\s+/g, '').toUpperCase() === cl.name.replace(/\s+/g, '').toUpperCase());
+      if (exists) {
+        cl.status = 'CONFLICT';
+        showToast('拦截成功：该客户已存在生效归属，禁止重复批准（CUS-01）', 'err');
+      } else {
+        cl.status = 'APPROVED';
+        state.customers.unshift({
+          id: Date.now(), code: 'CUST-' + String(Date.now()).slice(-4),
+          name: cl.name, industry: cl.industry, region: cl.region, partnerId: cl.partnerId
+        });
+        showToast('报备已批准并建立唯一有效归属！');
+      }
+      render();
+    }
+
+    function actRequestWithdrawal(partnerId) {
+      const amtEl = document.getElementById('wdr-amount');
+      const amt = round2(Number(amtEl?.value || 0));
+      const bal = state.balances[partnerId];
+      if (amt < 100) return showToast('提现金额不得低于最低限额 ¥100.00（WDR-01）', 'err');
+      if (bal.recovery > 0) return showToast('存在待抵扣余额，暂不可申请提现', 'err');
+      if (amt > bal.available) return showToast('超出可提现余额，行锁拦截（WDR-02）', 'err');
+      const p = state.partners.find(x => x.id === partnerId);
+      const w = {
+        id: Date.now(), no: 'WDR-' + String(Date.now()).slice(-6),
+        partnerId, amount: amt, state: 'REQUESTED',
+        acct: `${p.bank} / ${p.name} / ${p.maskedAcct}`, txNo: ''
+      };
+      state.withdrawals.unshift(w);
+      postJournal(partnerId, 'WITHDRAWAL_FREEZE', `提现申请 ${w.no} 冻结余额`, [
+        { bucket: 'AVAILABLE', amount: -amt },
+        { bucket: 'FROZEN', amount: +amt }
+      ]);
+      showToast(`提现 ${fmt(amt)} 已提交并冻结！可切换管理后台体验双审打款`);
+      render();
+    }
+
+    function actApproveWdr(id) {
+      const w = state.withdrawals.find(x => x.id === id);
+      if (!w || w.state !== 'REQUESTED') return;
+      w.state = 'PAYMENT_PENDING';
+      showToast('审核通过！已进入待出纳打款队列（审付分离）');
+      render();
+    }
+
+    function actRejectWdr(id) {
+      const w = state.withdrawals.find(x => x.id === id);
+      if (!w || w.state === 'PAID') return;
+      w.state = 'REJECTED';
+      postJournal(w.partnerId, 'WITHDRAWAL_UNFREEZE', `提现拒绝解冻 (${w.no})`, [
+        { bucket: 'FROZEN', amount: -w.amount },
+        { bucket: 'AVAILABLE', amount: +w.amount }
+      ]);
+      showToast('提现已拒绝，冻结金额已精准退回可提现余额（WDR-04）');
+      render();
+    }
+
+    function actPayWdr(id) {
+      const w = state.withdrawals.find(x => x.id === id);
+      if (!w || w.state !== 'PAYMENT_PENDING') return;
+      w.state = 'PAID';
+      w.txNo = 'BANK-' + String(Date.now()).slice(-6);
+      postJournal(w.partnerId, 'WITHDRAWAL_PAID', `财务出纳登记线下转账凭证 ${w.txNo}（双人复核）`, [
+        { bucket: 'FROZEN', amount: -w.amount },
+        { bucket: 'PAID', amount: +w.amount }
+      ]);
+      showToast(`已登记打款凭证 ${w.txNo}，复式账本已更新！`);
+      render();
+    }
+
+    // ==================== Renderers ====================
+    function setRole(role) {
+      currentRole = role;
+      if (role === 'admin') h5Mode = false;
+      render();
+    }
+    function toggleH5() { h5Mode = !h5Mode; render(); }
+    function resetDemo() { initState(); showToast('演示数据已重置'); render(); }
+
+    function updateHeaderButtons() {
+      ['admin', 'partner_a', 'partner_b'].forEach(r => {
+        const b = document.getElementById('btn-role-' + r);
+        if (currentRole === r) {
+          b.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition btn-klein';
+        } else {
+          b.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition bg-white/70 text-slate-700 border border-[#002FA7]/15 hover:text-[#002FA7]';
+        }
+      });
+      const h5Btn = document.getElementById('btn-h5');
+      if (currentRole === 'admin') {
+        h5Btn.classList.add('hidden');
+      } else {
+        h5Btn.classList.remove('hidden');
+        h5Btn.textContent = h5Mode ? '恢复 PC 宽屏视图' : '切换手机 H5 视图';
+      }
+    }
+
+    function renderAdmin() {
+      const totalSales = state.orders.reduce((s, o) => s + o.gross, 0);
+      const totalRecv = state.orders.reduce((s, o) => s + o.received, 0);
+      const totalExp = state.orders.reduce((s, o) => s + o.expectedComm, 0);
+      const sumB = (k) => Object.values(state.balances).reduce((s, b) => s + b[k], 0);
+      const unbalanced = state.journals.filter(j => round2(j.entries.reduce((a, e) => a + e.amount, 0)) !== 0).length;
+
+      const tabs = [
+        ['dashboard', '经营工作台'],
+        ['orders', '订单 / 回款 / 退款模拟'],
+        ['claims', '客户报备审批'],
+        ['withdrawals', '结算与提现双审'],
+        ['ledger', '复式账本对账']
+      ];
+
+      let content = '';
+      if (adminTab === 'dashboard') {
+        content = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="klein-hero rounded-2xl p-4">
+              <div class="text-xs opacity-85">确认销售总额</div>
+              <div class="text-2xl money mt-1.5">${fmt(totalSales)}</div>
+              <div class="text-xs opacity-80 mt-2">实收 ${fmt(totalRecv)} · 应收 ${fmt(totalSales - totalRecv)}</div>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <div class="text-xs text-slate-500">预计总佣金</div>
+              <div class="text-2xl money text-[#002FA7] mt-1.5">${fmt(totalExp)}</div>
+              <div class="text-xs text-slate-500 mt-2">待结算 ${fmt(sumB('pending'))}</div>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <div class="text-xs text-slate-500">可提现 / 冻结中</div>
+              <div class="text-2xl money text-[#002FA7] mt-1.5">${fmt(sumB('available'))}</div>
+              <div class="text-xs text-slate-500 mt-2">冻结 ${fmt(sumB('frozen'))} · 待抵扣 ${fmt(sumB('recovery'))}</div>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <div class="text-xs text-slate-500">累计已支付佣金</div>
+              <div class="text-2xl money text-emerald-700 mt-1.5">${fmt(sumB('paid'))}</div>
+              <div class="text-xs text-slate-500 mt-2">伙伴 ${state.partners.length} · 客户 ${state.customers.length} · 订单 ${state.orders.length}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+            <div class="glass rounded-2xl p-4 lg:col-span-2">
+              <div class="font-bold text-[#001D6C] mb-3 text-sm">产品目录（管理端具 product:cost:view 权限，可见内部成本）</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="text-slate-500 border-b border-[#002FA7]/10">
+                    <tr><th class="py-2">SKU</th><th>产品名称</th><th class="text-right">对外售价</th><th class="text-right">内部成本</th><th class="text-right">示例费率</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#002FA7]/10">
+                    ${state.products.map(p => `
+                      <tr>
+                        <td class="py-2.5 font-mono text-slate-600">${p.sku}</td>
+                        <td class="font-medium text-slate-800">${p.name}</td>
+                        <td class="text-right money">${fmt(p.price)}</td>
+                        <td class="text-right money text-amber-700">${fmt(p.cost)}</td>
+                        <td class="text-right text-[#002FA7] font-semibold">${(p.rate * 100).toFixed(0)}%</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-4 space-y-2.5">
+              <div class="font-bold text-[#001D6C] text-sm">一键体验核心流程</div>
+              <button onclick="adminTab='orders';render()" class="w-full text-left p-3 rounded-xl bg-white/70 hover:bg-[#002FA7]/5 border border-[#002FA7]/10 text-xs flex justify-between items-center cursor-pointer">
+                <span>1. 分期回款 / 退款冲减演算</span><span class="text-[#002FA7] font-bold">去体验 →</span>
+              </button>
+              <button onclick="adminTab='withdrawals';render()" class="w-full text-left p-3 rounded-xl bg-white/70 hover:bg-[#002FA7]/5 border border-[#002FA7]/10 text-xs flex justify-between items-center cursor-pointer">
+                <span>2. 月度结算释放 & 提现双审</span><span class="text-[#002FA7] font-bold">去体验 →</span>
+              </button>
+              <button onclick="setRole('partner_a')" class="w-full text-left p-3 rounded-xl bg-white/70 hover:bg-[#002FA7]/5 border border-[#002FA7]/10 text-xs flex justify-between items-center cursor-pointer">
+                <span>3. 切业务员 A 体验隔离与提现</span><span class="text-[#002FA7] font-bold">切换 →</span>
+              </button>
+              <button onclick="adminTab='ledger';render()" class="w-full text-left p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs flex justify-between items-center cursor-pointer">
+                <span class="text-emerald-800 font-semibold">账本实时平衡：0 异常</span><span class="text-emerald-700 font-bold">查账本 →</span>
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (adminTab === 'orders') {
+        const o = state.orders[0];
+        content = `
+          <div class="glass rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-[#001D6C] text-sm">${o.projectName}（${o.orderNo}）</div>
+                <div class="text-xs text-slate-500 mt-0.5">归属快照：张明远（PRT-DEMO-A） · 确认后金额锁定不可直改</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="actReceiveBalance()" class="btn-klein px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">确认余款 ¥50,000（释放 +¥2,900）</button>
+                <button onclick="actRefundSoftware()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:opacity-90 cursor-pointer">软件退款 ¥10,000（冲减 -¥1,000）</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-white/70 border border-[#002FA7]/10">订单总额：<span class="money text-base ml-1">${fmt(o.gross)}</span></div>
+              <div class="p-3 rounded-xl bg-white/70 border border-[#002FA7]/10">累计净回款：<span class="money text-base text-[#002FA7] ml-1">${fmt(o.received)}</span></div>
+              <div class="p-3 rounded-xl bg-white/70 border border-[#002FA7]/10">锁定预计总佣金：<span class="money text-base text-emerald-700 ml-1">${fmt(o.expectedComm)}</span></div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="text-slate-500 border-b border-[#002FA7]/10">
+                  <tr><th class="py-2">商品明细快照</th><th class="text-right">行金额</th><th class="text-right">锁定费率</th><th class="text-right">已分配净回款</th><th class="text-right">累计应计佣金</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[#002FA7]/10">
+                  ${o.items.map(it => `
+                    <tr>
+                      <td class="py-2.5 font-medium">${it.name}</td>
+                      <td class="text-right money">${fmt(it.gross)}</td>
+                      <td class="text-right text-[#002FA7] font-semibold">${(it.rate * 100).toFixed(1)}%</td>
+                      <td class="text-right money">${fmt(it.received)}</td>
+                      <td class="text-right money text-emerald-700">${fmt(it.accrued)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (adminTab === 'claims') {
+        content = `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="font-bold text-[#001D6C] text-sm">客户报备审批箱（HMAC-SHA256 防重 + 事务锁）</div>
+            ${state.claims.map(cl => `
+              <div class="p-3 rounded-xl bg-white/75 border border-[#002FA7]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-bold text-slate-800">${cl.name}</span>
+                  <span class="ml-2 px-2 py-0.5 rounded-full ${cl.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : cl.status === 'CONFLICT' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-[#002FA7]'}">${cl.status}</span>
+                  <div class="text-slate-500 mt-1">报备人ID: ${cl.partnerId} · ${cl.region} · ${cl.note}</div>
+                </div>
+                ${(cl.status === 'SUBMITTED' || cl.status === 'CONFLICT') ? `<button onclick="actApproveClaim(${cl.id})" class="btn-klein px-3 py-1.5 rounded-lg text-xs cursor-pointer">事务锁定批准</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (adminTab === 'withdrawals') {
+        content = `
+          <div class="glass rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-[#001D6C] text-sm">月度结算与提现双人复核队列</div>
+                <div class="text-xs text-slate-500">张明远当前：待结算 ${fmt(state.balances[1].pending)} · 可提现 ${fmt(state.balances[1].available)} · 冻结 ${fmt(state.balances[1].frozen)} · 待抵扣 ${fmt(state.balances[1].recovery)}</div>
+              </div>
+              <button onclick="actSettleAll()" class="btn-klein px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">执行月度结算（PENDING → AVAILABLE）</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.withdrawals.map(w => `
+                <div class="p-3.5 rounded-xl bg-white/75 border border-[#002FA7]/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="money text-base text-[#002FA7]">${fmt(w.amount)}</span>
+                      <span class="px-2 py-0.5 rounded-full font-semibold ${w.state === 'PAID' ? 'bg-emerald-100 text-emerald-700' : w.state === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}">${w.state}</span>
+                    </div>
+                    <div class="text-slate-500 mt-1">${w.no} · ${w.acct} ${w.txNo ? '· 凭证 ' + w.txNo : ''}</div>
+                  </div>
+                  <div class="flex gap-2">
+                    ${w.state === 'REQUESTED' ? `<button onclick="actApproveWdr(${w.id})" class="btn-klein px-3 py-1.5 rounded-lg cursor-pointer">财务审核通过</button><button onclick="actRejectWdr(${w.id})" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer">拒绝解冻</button>` : ''}
+                    ${w.state === 'PAYMENT_PENDING' ? `<button onclick="actPayWdr(${w.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer">出纳登记线下打款</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (adminTab === 'ledger') {
+        content = `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="p-3 rounded-xl ${unbalanced === 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'} border text-xs font-semibold">
+              ${unbalanced === 0 ? '✓ 复式账本核对通过：全部 ' + state.journals.length + ' 笔 Journal 分录借贷求和恒为 ¥0.00，余额投影完全一致' : '发现不平衡分录！'}
+            </div>
+            <div class="space-y-2.5">
+              ${state.journals.map(j => `
+                <div class="p-3 rounded-xl bg-white/75 border border-[#002FA7]/10 text-xs">
+                  <div class="flex flex-wrap justify-between gap-2">
+                    <span class="font-bold text-[#001D6C]">${j.no} · ${j.event}</span>
+                    <span class="text-slate-400">${j.time}</span>
+                  </div>
+                  <div class="text-slate-600 mt-1">${j.reason}</div>
+                  <div class="flex flex-wrap gap-2 mt-2">
+                    ${j.entries.map(e => `
+                      <span class="px-2 py-0.5 rounded-md font-mono ${e.amount >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                        ${e.bucket}: ${e.amount >= 0 ? '+' : ''}${e.amount.toFixed(2)}
+                      </span>
+                    `).join('')}
+                    <span class="px-2 py-0.5 rounded-md font-mono bg-[#002FA7]/10 text-[#002FA7]">SUM = 0.00</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex flex-wrap gap-2">
+          ${tabs.map(([k, label]) => `
+            <button onclick="adminTab='${k}';render()" class="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition ${
+              adminTab === k ? 'btn-klein' : 'glass text-slate-700 hover:text-[#002FA7]'
+            }">${label}</button>
+          `).join('')}
+        </div>
+        <div class="mt-3">${content}</div>
+      `;
+    }
+
+    function renderPartner(partnerId) {
+      const p = state.partners.find(x => x.id === partnerId);
+      const bal = state.balances[partnerId];
+      const myCusts = state.customers.filter(c => c.partnerId === partnerId);
+      const myOrders = state.orders.filter(o => o.partnerId === partnerId);
+      const myWdrs = state.withdrawals.filter(w => w.partnerId === partnerId);
+      const mySales = myOrders.reduce((s, o) => s + o.gross, 0);
+
+      const pTabs = [
+        ['home', '工作台'],
+        ['customers', '客户与报备'],
+        ['orders', '我的订单'],
+        ['earnings', '收益提现'],
+        ['products', '产品中心']
+      ];
+
+      let body = '';
+      if (partnerTab === 'home') {
+        body = `
+          <div class="klein-hero rounded-2xl p-5">
+            <div class="flex justify-between items-center text-xs opacity-90">
+              <span>当前可提现佣金（元）· ${p.name}</span>
+              <button onclick="hideAmount=!hideAmount;render()" class="px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 cursor-pointer">${hideAmount ? '显示' : '隐藏'}</button>
+            </div>
+            <div class="text-3xl money mt-2 mb-3">${fmt(bal.available, hideAmount)}</div>
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/20 text-xs">
+              <div><div class="opacity-80">待结算</div><div class="money text-sm mt-0.5">${fmt(bal.pending, hideAmount)}</div></div>
+              <div><div class="opacity-80">提现处理中</div><div class="money text-sm mt-0.5">${fmt(bal.frozen, hideAmount)}</div></div>
+              <div><div class="opacity-80">累计已提现</div><div class="money text-sm mt-0.5">${fmt(bal.paid, hideAmount)}</div></div>
+            </div>
+            <div class="mt-3 px-3 py-1.5 rounded-xl bg-white/15 text-xs">
+              开放窗口：每月 5–10 日（演示模式当前已开放）${bal.recovery > 0 ? ' · 待抵扣 ' + fmt(bal.recovery, hideAmount) : ''}
+            </div>
+          </div>
+
+          <div class="grid ${h5Mode ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'} gap-3 mt-3">
+            <div class="glass rounded-2xl p-3.5"><div class="text-xs text-slate-500">我的归属客户</div><div class="text-xl money text-[#002FA7] mt-1">${myCusts.length} 家</div></div>
+            <div class="glass rounded-2xl p-3.5"><div class="text-xs text-slate-500">已确认订单</div><div class="text-xl money text-[#002FA7] mt-1">${myOrders.length} 笔</div></div>
+            <div class="glass rounded-2xl p-3.5"><div class="text-xs text-slate-500">累计销售额</div><div class="text-xl money text-[#002FA7] mt-1">${fmt(mySales, hideAmount)}</div></div>
+            <div class="glass rounded-2xl p-3.5"><div class="text-xs text-slate-500">收款账户(脱敏)</div><div class="text-xs font-semibold text-slate-700 mt-1.5">${p.maskedAcct}</div></div>
+          </div>
+        `;
+      } else if (partnerTab === 'customers') {
+        body = `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="font-bold text-[#001D6C] text-sm">提交客户报备（试试输入「南方能源集团信息部」测试防泄露查重）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="claim-name" class="px-3 py-2 rounded-xl border border-[#002FA7]/20 bg-white/80 text-xs" placeholder="客户单位全称" value="${partnerId === 1 ? '南方能源集团信息部' : '新锐智能科技有限公司'}" />
+              <input id="claim-region" class="px-3 py-2 rounded-xl border border-[#002FA7]/20 bg-white/80 text-xs" placeholder="所在省市" value="深圳市" />
+              <button onclick="actSubmitClaim(${partnerId})" class="btn-klein px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">提交报备</button>
+            </div>
+          </div>
+          <div class="glass rounded-2xl p-4 mt-3 space-y-2.5">
+            <div class="font-bold text-[#001D6C] text-sm">仅本人归属客户（严密隔离，不可见他人客户）</div>
+            ${myCusts.map(c => `
+              <div class="p-3 rounded-xl bg-white/75 border border-[#002FA7]/10 text-xs flex justify-between items-center">
+                <div><div class="font-bold text-slate-800">${c.name}</div><div class="text-slate-500 mt-0.5">${c.code} · ${c.industry} · ${c.region}</div></div>
+                <span class="px-2 py-0.5 rounded-full bg-[#002FA7]/10 text-[#002FA7] font-semibold">长期保护</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (partnerTab === 'orders') {
+        body = `
+          <div class="glass rounded-2xl p-4 space-y-2.5">
+            <div class="font-bold text-[#001D6C] text-sm">我的快照订单（不返回采购价、成本与内部备注）</div>
+            ${myOrders.map(o => `
+              <div class="p-3.5 rounded-xl bg-white/75 border border-[#002FA7]/10 text-xs space-y-1.5">
+                <div class="flex justify-between items-center"><span class="font-bold text-slate-800">${o.projectName}</span><span class="px-2 py-0.5 rounded-full bg-[#002FA7]/10 text-[#002FA7]">${o.orderNo}</span></div>
+                <div class="flex flex-wrap gap-4 text-slate-600">
+                  <span>成交额：<b class="money text-slate-900">${fmt(o.gross, hideAmount)}</b></span>
+                  <span>已回款：<b class="money text-[#002FA7]">${fmt(o.received, hideAmount)}</b></span>
+                  <span>预计佣金：<b class="money text-emerald-700">${fmt(o.expectedComm, hideAmount)}</b></span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (partnerTab === 'earnings') {
+        body = `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="font-bold text-[#001D6C] text-sm">申请提现（可提现 ${fmt(bal.available, hideAmount)} · 线下银行转账）</div>
+            <div class="flex flex-wrap gap-2">
+              <input id="wdr-amount" type="number" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-[#002FA7]/20 bg-white/80 text-xs" placeholder="输入提现金额（最低100）" value="500" />
+              <button onclick="actRequestWithdrawal(${partnerId})" class="btn-klein px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">提交申请并冻结</button>
+            </div>
+            <div class="text-xs text-slate-500">收款账户快照：${p.bank} / ${p.name} / ${p.maskedAcct}</div>
+          </div>
+          <div class="glass rounded-2xl p-4 mt-3 space-y-2.5">
+            <div class="font-bold text-[#001D6C] text-sm">我的提现记录</div>
+            ${myWdrs.length ? myWdrs.map(w => `
+              <div class="p-3 rounded-xl bg-white/75 border border-[#002FA7]/10 text-xs flex justify-between items-center">
+                <div><div class="money text-sm text-[#002FA7]">${fmt(w.amount, hideAmount)}</div><div class="text-slate-500">${w.no} · ${w.acct}</div></div>
+                <span class="px-2 py-0.5 rounded-full font-semibold ${w.state === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${w.state}</span>
+              </div>
+            `).join('') : '<div class="text-xs text-slate-400">暂无提现记录</div>'}
+          </div>
+        `;
+      } else if (partnerTab === 'products') {
+        body = `
+          <div class="glass rounded-2xl p-4 space-y-2.5">
+            <div class="font-bold text-[#001D6C] text-sm">产品与解决方案中心（仅展示对外参考价与本人适用费率）</div>
+            <div class="grid ${h5Mode ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'} gap-3">
+              ${state.products.map(pr => `
+                <div class="p-3.5 rounded-xl bg-white/75 border border-[#002FA7]/10 text-xs space-y-1.5">
+                  <div class="flex justify-between items-start gap-2">
+                    <span class="font-bold text-slate-800">${pr.name}</span>
+                    <span class="shrink-0 px-2 py-0.5 rounded-full bg-[#002FA7]/10 text-[#002FA7] font-semibold">费率 ${(pr.rate * 100).toFixed(0)}%</span>
+                  </div>
+                  <div class="text-slate-500">${pr.sku} · ${pr.spec}</div>
+                  <div class="text-[#002FA7] money text-sm">对外参考价：${fmt(pr.price)} / ${pr.unit}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const inner = `
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          ${pTabs.map(([k, label]) => `
+            <button onclick="partnerTab='${k}';render()" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
+              partnerTab === k ? 'btn-klein' : 'glass text-slate-700'
+            }">${label}</button>
+          `).join('')}
+        </div>
+        <div class="mt-3">${body}</div>
+      `;
+
+      return h5Mode
+        ? `<div class="h5-frame p-3.5 bg-gradient-to-br from-[#eef3ff] to-[#e4edff]">${inner}</div>`
+        : inner;
+    }
+
+    function render() {
+      updateHeaderButtons();
+      const root = document.getElementById('app-root');
+      if (currentRole === 'admin') {
+        root.innerHTML = renderAdmin();
+      } else if (currentRole === 'partner_a') {
+        root.innerHTML = renderPartner(1);
+      } else {
+        root.innerHTML = renderPartner(2);
+      }
+    }
+
+    initState();
+    render();
+  </script>
+</body>
+</html>

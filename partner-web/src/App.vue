@@ -3,7 +3,7 @@
   <div v-if="!token" class="login-page">
     <WinWinTechBg />
     <header class="login-topbar">
-      <img src="/ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
+      <img src="./ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
       <span class="portal-pill">渠道合伙人工作台</span>
     </header>
 
@@ -98,7 +98,7 @@
     <!-- PC Left Sidebar -->
     <aside class="pc-sidebar glass-card">
       <div class="side-head">
-        <img src="/ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
+        <img src="./ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
         <div class="side-sub">{{ user?.displayName }}</div>
       </div>
       <nav class="side-nav">
@@ -119,7 +119,7 @@
       <!-- Mobile Top Header -->
       <header class="mobile-top glass-card">
         <div class="mobile-brand">
-          <img src="/ejet-logo.png" alt="易捷渠道管理" class="mini-logo" />
+          <img src="./ejet-logo.png" alt="易捷渠道管理" class="mini-logo" />
           <div class="mini-sub">{{ user?.displayName }}</div>
         </div>
         <van-button size="mini" round plain type="primary" @click="hideAmount = !hideAmount">

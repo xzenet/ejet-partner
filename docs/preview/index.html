@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="./ejet-logo.png" />
+  <title>易捷渠道管理 · 在线动态预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #020922;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .winwin-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 72% 28%, #07226b 0%, #041342 46%, #020922 100%);
+    }
+    .winwin-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .aurora {
+      position: absolute; border-radius: 999px; filter: blur(96px); pointer-events: none;
+      animation: auraDrift 12s ease-in-out infinite alternate;
+    }
+    .aurora-tr { width: 44vw; height: 44vw; right: -8vw; top: -12vw; opacity: 0.45; background: radial-gradient(circle, rgba(29, 109, 255, 0.85), rgba(0, 47, 167, 0.2) 65%, transparent 75%); }
+    .aurora-bl { width: 46vw; height: 36vw; left: -8vw; bottom: -10vw; opacity: 0.48; background: radial-gradient(circle, rgba(0, 217, 146, 0.52), rgba(14, 165, 233, 0.25) 60%, transparent 76%); animation-delay: -4s; }
+    .aurora-mid { width: 36vw; height: 36vw; left: 30vw; top: 38vh; opacity: 0.36; background: radial-gradient(circle, rgba(37, 145, 255, 0.48), rgba(16, 224, 152, 0.16) 62%, transparent 76%); animation-delay: -7.5s; }
+    .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 52%, rgba(1, 6, 22, 0.56) 100%); }
+
+    .login-wrap {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px clamp(24px, 5vw, 72px) 22px;
+    }
+    .login-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      animation: fadeSlideDown 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .login-top-logo { height: 46px; width: auto; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(14, 165, 233, 0.25)); }
+    .topbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .portal-switch {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(10, 24, 62, 0.55);
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      backdrop-filter: blur(12px);
+    }
+    .switch-btn {
+      border: none;
+      background: transparent;
+      color: rgba(191, 219, 254, 0.78);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.22s;
+    }
+    .switch-btn.active {
+      color: #fff;
+      background: linear-gradient(90deg, #1565ff, #08cf8e);
+      box-shadow: 0 4px 14px rgba(17, 152, 232, 0.4);
+    }
+    .nav-pill {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: #bae6fd;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(10, 24, 62, 0.5);
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      backdrop-filter: blur(10px);
+      transition: all 0.2s;
+    }
+    .nav-pill:hover { color: #fff; border-color: rgba(56, 189, 248, 0.7); background: rgba(22, 104, 255, 0.28); }
+
+    .login-stage {
+      width: 100%;
+      max-width: 1240px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(340px, 440px);
+      align-items: center;
+      gap: clamp(28px, 6vw, 88px);
+      padding: 24px 0 36px;
+    }
+    .login-hero { align-self: start; padding-top: clamp(16px, 5vh, 52px); animation: fadeSlideUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+    .hero-headline {
+      margin: 0;
+      font-size: clamp(34px, 4.4vw, 56px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.18;
+      color: #ffffff;
+      text-shadow: 0 8px 32px rgba(2, 12, 42, 0.55);
+    }
+    .hero-accent-bar {
+      position: relative;
+      width: 108px;
+      height: 5px;
+      margin: 22px 0 24px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1668ff 0%, #09cf8f 100%);
+      box-shadow: 0 0 18px rgba(9, 207, 143, 0.55);
+      overflow: hidden;
+    }
+    .hero-accent-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+      transform: translateX(-100%);
+      animation: barGlide 3.2s ease-in-out infinite;
+    }
+    .hero-tagline { margin: 0; font-size: clamp(15px, 1.45vw, 20px); letter-spacing: 0.06em; color: rgba(219, 234, 254, 0.86); }
+
+    .login-card {
+      position: relative;
+      width: 100%;
+      padding: 42px 36px 36px;
+      border-radius: 22px;
+      background: linear-gradient(155deg, rgba(24, 54, 122, 0.48) 0%, rgba(11, 28, 72, 0.58) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.32);
+      box-shadow: 0 24px 64px rgba(1, 8, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(56, 189, 248, 0.18);
+      backdrop-filter: blur(22px) saturate(135%);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      animation: cardEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+      overflow: hidden;
+    }
+    .card-flare {
+      position: absolute;
+      left: 15%;
+      width: 70%;
+      height: 2px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.95), rgba(255, 255, 255, 0.98), rgba(52, 211, 153, 0.85), transparent);
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
+    }
+    .card-flare-top { top: 0; animation: flareSweep 5.5s ease-in-out infinite alternate; }
+    .card-flare-bottom { bottom: 0; opacity: 0.72; animation: flareSweep 5.5s ease-in-out infinite alternate-reverse; }
+    .card-head { margin-bottom: 28px; }
+    .card-title { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: 0.03em; color: #ffffff; }
+    .card-sub { margin: 8px 0 0; font-size: 14px; color: rgba(191, 219, 254, 0.78); }
+    .login-form { display: flex; flex-direction: column; gap: 18px; }
+    .dark-field {
+      display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-radius: 12px;
+      background: rgba(10, 24, 62, 0.46); border: 1px solid rgba(148, 197, 255, 0.32);
+      transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s;
+    }
+    .dark-field:focus-within {
+      background: rgba(12, 30, 76, 0.68);
+      border-color: rgba(56, 189, 248, 0.9);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2), 0 0 22px rgba(22, 104, 255, 0.25);
+    }
+    .field-icon { width: 20px; height: 20px; flex-shrink: 0; color: rgba(191, 219, 254, 0.8); }
+    .field-input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: #fff; font-size: 15px; }
+    .field-input::placeholder { color: rgba(191, 219, 254, 0.56); }
+    .eye-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: none; background: transparent; color: rgba(191, 219, 254, 0.68); cursor: pointer; }
+    .eye-toggle:hover { color: #fff; }
+    .eye-toggle svg { width: 20px; height: 20px; }
+    .login-meta-row { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; font-size: 14px; }
+    .remember-label { display: inline-flex; align-items: center; gap: 9px; color: rgba(219, 234, 254, 0.88); cursor: pointer; user-select: none; }
+    .remember-check { position: absolute; opacity: 0; width: 0; height: 0; }
+    .check-box {
+      width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(147, 197, 253, 0.5);
+      background: rgba(10, 24, 62, 0.55); display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .remember-check:checked + .check-box { border-color: #2563eb; background: linear-gradient(135deg, #1668ff, #2563eb); box-shadow: 0 0 12px rgba(37, 99, 235, 0.55); }
+    .remember-check:checked + .check-box::after { content: ''; width: 5px; height: 9px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(42deg) translate(-1px, -1px); }
+    .forgot-link { border: none; background: transparent; padding: 0; font-size: 14px; color: #60a5fa; cursor: pointer; }
+    .forgot-link:hover { color: #34d399; }
+    .login-submit-btn {
+      position: relative; overflow: hidden; width: 100%; height: 52px; margin-top: 10px; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, #1565ff 0%, #1198e8 52%, #08cf8e 100%);
+      color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(17, 152, 232, 0.38), 0 0 22px rgba(8, 207, 142, 0.24);
+      transition: transform 0.2s, box-shadow 0.25s, filter 0.25s;
+    }
+    .login-submit-btn:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 14px 34px rgba(17, 152, 232, 0.5), 0 0 28px rgba(8, 207, 142, 0.38); }
+    .btn-sheen {
+      position: absolute; top: 0; left: -60%; width: 45%; height: 100%;
+      background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+      transform: skewX(-20deg);
+      animation: btnSheen 3.6s ease-in-out infinite;
+    }
+    .demo-hint {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(191, 219, 254, 0.72);
+    }
+    .login-foot { text-align: center; font-size: 13px; letter-spacing: 0.04em; color: rgba(191, 219, 254, 0.68); }
+    .toast {
+      position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-12px);
+      background: rgba(10, 28, 72, 0.92); border: 1px solid rgba(56, 189, 248, 0.5); color: #e0f2fe;
+      padding: 10px 20px; border-radius: 999px; font-size: 13px; z-index: 20; opacity: 0; pointer-events: none;
+      transition: all 0.28s ease; backdrop-filter: blur(12px);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @keyframes auraDrift { 0% { transform: translate3d(0,0,0) scale(1); } 100% { transform: translate3d(36px,-22px,0) scale(1.12); } }
+    @keyframes fadeSlideDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes cardEnter { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes barGlide { 0%, 20% { transform: translateX(-110%); } 65%, 100% { transform: translateX(130%); } }
+    @keyframes flareSweep { 0% { transform: translateX(-14%); opacity: 0.65; } 50% { opacity: 1; } 100% { transform: translateX(14%); opacity: 0.65; } }
+    @keyframes btnSheen { 0%, 35% { left: -60%; } 75%, 100% { left: 130%; } }
+    @media (max-width: 920px) {
+      .login-stage { grid-template-columns: 1fr; gap: 28px; }
+      .login-card { max-width: 440px; margin: 0 auto; padding: 34px 26px 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="winwin-bg" aria-hidden="true">
+    <div class="aurora aurora-tr"></div>
+    <div class="aurora aurora-bl"></div>
+    <div class="aurora aurora-mid"></div>
+    <canvas id="bgCanvas" class="winwin-canvas"></canvas>
+    <div class="vignette"></div>
+  </div>
+
+  <div class="login-wrap">
+    <header class="login-topbar">
+      <div class="topbar-left">
+        <img src="./ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
+      </div>
+      <div class="topbar-right">
+        <div class="portal-switch">
+          <button class="switch-btn active" id="btnAdmin">公司管理中心</button>
+          <button class="switch-btn" id="btnPartner">渠道合伙人工作台</button>
+        </div>
+        <a class="nav-pill" href="./admin/">管理端原版构建</a>
+        <a class="nav-pill" href="./partner/">伙伴端原版构建</a>
+        <a class="nav-pill" href="https://github.com/xzenet/ejet-partner" target="_blank" rel="noopener">GitHub 仓库</a>
+      </div>
+    </header>
+
+    <div class="login-stage">
+      <section class="login-hero">
+        <h1 class="hero-headline">携手合作，共创价值</h1>
+        <div class="hero-accent-bar"></div>
+        <p class="hero-tagline">连接优质资源 &nbsp;·&nbsp; 共享合作机遇 &nbsp;·&nbsp; 实现持续增长</p>
+      </section>
+
+      <section class="login-card">
+        <span class="card-flare card-flare-top"></span>
+        <span class="card-flare card-flare-bottom"></span>
+        <div class="card-head">
+          <h2 class="card-title">欢迎登录</h2>
+          <p class="card-sub">开启您的渠道合作之旅</p>
+        </div>
+
+        <form class="login-form" id="demoForm">
+          <label class="dark-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+            <input id="userInput" type="text" placeholder="请输入账号" class="field-input" value="admin" />
+          </label>
+          <label class="dark-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+            <input id="passInput" type="password" placeholder="请输入密码" class="field-input" value="Admin@123" />
+            <button type="button" class="eye-toggle" id="eyeBtn" aria-label="切换密码显示">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M3 3l18 18"/></svg>
+            </button>
+          </label>
+
+          <div class="login-meta-row">
+            <label class="remember-label">
+              <input type="checkbox" class="remember-check" checked />
+              <span class="check-box"></span>
+              <span>记住账号</span>
+            </label>
+            <button type="button" class="forgot-link" id="forgotBtn">忘记密码</button>
+          </div>
+
+          <button type="submit" class="login-submit-btn">
+            <span class="btn-sheen"></span>
+            <span>登录系统</span>
+          </button>
+          <div class="demo-hint">点击「登录系统」即可进入全流程交互演示沙盒（无需后端）</div>
+        </form>
+      </section>
+    </div>
+
+    <footer class="login-foot">© EJET 易捷 · 渠道合作管理平台 · GNU AGPL-3.0 · 版权联系 QQ: 26881858</footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showMsg(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    document.getElementById('btnAdmin').onclick = () => {
+      document.getElementById('btnAdmin').classList.add('active');
+      document.getElementById('btnPartner').classList.remove('active');
+      document.getElementById('userInput').value = 'admin';
+      showMsg('已切换至：公司管理中心视角');
+    };
+    document.getElementById('btnPartner').onclick = () => {
+      document.getElementById('btnPartner').classList.add('active');
+      document.getElementById('btnAdmin').classList.remove('active');
+      document.getElementById('userInput').value = 'partner_a';
+      showMsg('已切换至：渠道合伙人工作台视角');
+    };
+    document.getElementById('eyeBtn').onclick = () => {
+      const inp = document.getElementById('passInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+    document.getElementById('forgotBtn').onclick = () => showMsg('请联系平台管理员重置密码 · 技术支持 QQ: 26881858');
+    document.getElementById('demoForm').onsubmit = (e) => {
+      e.preventDefault();
+      showMsg('验证通过，正在进入交互演示工作台...');
+      setTimeout(() => { window.location.href = './demo.html'; }, 420);
+    };
+
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let targetMx = 0.5, targetMy = 0.5, mx = 0.5, my = 0.5;
+
+    function isLand(u, v) {
+      const blobs = [
+        [0.14,0.28,0.11,0.14],[0.21,0.36,0.08,0.10],[0.18,0.48,0.04,0.07],[0.32,0.14,0.05,0.06],
+        [0.26,0.64,0.05,0.11],[0.28,0.78,0.035,0.11],[0.48,0.28,0.07,0.09],[0.54,0.24,0.06,0.07],
+        [0.49,0.50,0.075,0.13],[0.53,0.67,0.045,0.11],[0.64,0.27,0.14,0.12],[0.74,0.36,0.11,0.12],
+        [0.66,0.44,0.06,0.09],[0.80,0.49,0.05,0.07],[0.82,0.72,0.065,0.075]
+      ];
+      for (const [cx, cy, rx, ry] of blobs) {
+        const dx = (u - cx) / rx, dy = (v - cy) / ry;
+        if (dx * dx + dy * dy <= 1) return true;
+      }
+      return false;
+    }
+
+    const mapDots = [];
+    for (let r = 0; r < 42; r++) {
+      for (let c = 0; c < 86; c++) {
+        const u = c / 85, v = r / 41;
+        if (isLand(u, v)) mapDots.push({ nx: u, ny: v, phase: (c * 0.27 + r * 0.41) % 6.28, size: 1.05 + ((c * 13 + r * 7) % 3) * 0.25 });
+      }
+    }
+    const hubs = [
+      { nx: 0.19, ny: 0.34, phase: 0.2 }, { nx: 0.27, ny: 0.66, phase: 1.4 },
+      { nx: 0.49, ny: 0.29, phase: 2.3 }, { nx: 0.52, ny: 0.55, phase: 3.1 },
+      { nx: 0.68, ny: 0.33, phase: 4.0 }, { nx: 0.78, ny: 0.42, phase: 4.9 },
+      { nx: 0.83, ny: 0.72, phase: 5.7 }
+    ];
+    const flightArcs = [
+      { from: 0, to: 2, t: 0.12, speed: 0.0034, arcLift: 74 },
+      { from: 2, to: 4, t: 0.45, speed: 0.0040, arcLift: 62 },
+      { from: 4, to: 5, t: 0.72, speed: 0.0048, arcLift: 46 },
+      { from: 0, to: 3, t: 0.28, speed: 0.0029, arcLift: 85 },
+      { from: 3, to: 5, t: 0.62, speed: 0.0036, arcLift: 68 },
+      { from: 5, to: 6, t: 0.88, speed: 0.0042, arcLift: 52 },
+      { from: 1, to: 2, t: 0.05, speed: 0.0027, arcLift: 92 }
+    ];
+    const waveRunners = Array.from({ length: 16 }, (_, idx) => ({
+      wave: idx % 2 === 0 ? 'blue' : 'green', u: (idx / 16) % 1, speed: 0.0026 + (idx % 5) * 0.00055, lane: (idx % 3) - 1
+    }));
+    let sparks = [];
+    function resize() {
+      width = window.innerWidth; height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sparks = Array.from({ length: 42 }, (_, i) => ({
+        x: Math.random() * width, y: height * (0.28 + Math.random() * 0.68),
+        vx: 0.18 + Math.random() * 0.42, vy: -(0.12 + Math.random() * 0.34),
+        r: 1 + Math.random() * 2.1, color: i % 3 === 0 ? '#34d399' : i % 3 === 1 ? '#38bdf8' : '#e0f2fe', phase: Math.random() * 6.28
+      }));
+    }
+    window.addEventListener('resize', resize);
+    window.addEventListener('mousemove', e => { targetMx = e.clientX / Math.max(1, width); targetMy = e.clientY / Math.max(1, height); }, { passive: true });
+    resize();
+
+    const blueWave = (u, t) => {
+      const baseY = height * 0.695, amp = Math.min(height * 0.115, 108);
+      const y = baseY - Math.sin(u * Math.PI * 2.15 - t * 1.18) * amp + Math.cos(u * Math.PI * 1.15 - t * 0.62) * (amp * 0.24);
+      const thick = (26 + Math.sin(u * Math.PI * 2.4 - t * 0.85) * 16 + Math.sin(u * Math.PI) * 20) * (height / 860);
+      return { y, thick: Math.max(14, thick) };
+    };
+    const greenWave = (u, t) => {
+      const baseY = height * 0.685, amp = Math.min(height * 0.132, 124);
+      const y = baseY + Math.sin(u * Math.PI * 2.05 - t * 1.02 + 0.55) * amp - Math.sin(u * Math.PI * 0.9 - t * 0.48) * (amp * 0.22) - u * height * 0.055;
+      const thick = (24 + Math.cos(u * Math.PI * 2.2 - t * 0.92) * 16 + Math.sin(u * Math.PI) * 22) * (height / 860);
+      return { y, thick: Math.max(14, thick) };
+    };
+
+    function drawMeshWave(fn, t, pal, px, py) {
+      const cols = 34, rows = 4, pts = [];
+      for (let c = 0; c <= cols; c++) {
+        const u = -0.05 + (c / cols) * 1.12, x = u * width + px, { y: cy, thick } = fn(u, t), col = [];
+        for (let r = 0; r <= rows; r++) {
+          const frac = r / rows - 0.5, ripple = Math.sin(u * 14 - t * 2.1 + r * 1.3) * 3.5;
+          col.push({ x, y: cy + frac * thick * 2 + ripple + py });
+        }
+        pts.push(col);
+      }
+      ctx.save();
+      ctx.beginPath();
+      for (let c = 0; c <= cols; c++) c === 0 ? ctx.moveTo(pts[c][0].x, pts[c][0].y) : ctx.lineTo(pts[c][0].x, pts[c][0].y);
+      for (let c = cols; c >= 0; c--) ctx.lineTo(pts[c][rows].x, pts[c][rows].y);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, height * 0.45, width, height * 0.88);
+      g.addColorStop(0, pal.fillTop); g.addColorStop(0.5, pal.fillMid); g.addColorStop(1, pal.fillBot);
+      ctx.fillStyle = g; ctx.fill(); ctx.restore();
+
+      ctx.save(); ctx.strokeStyle = pal.meshLine; ctx.lineWidth = 0.85; ctx.beginPath();
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+        const p00 = pts[c][r], p10 = pts[c+1][r], p01 = pts[c][r+1], p11 = pts[c+1][r+1];
+        ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y);
+        ctx.moveTo(p00.x, p00.y); ctx.lineTo(p01.x, p01.y);
+        if ((c + r) % 2 === 0) { ctx.moveTo(p00.x, p00.y); ctx.lineTo(p11.x, p11.y); }
+        else { ctx.moveTo(p10.x, p10.y); ctx.lineTo(p01.x, p01.y); }
+      }
+      ctx.stroke(); ctx.restore();
+
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const rowIdx of [0, 2, rows]) {
+        ctx.beginPath();
+        for (let c = 0; c <= cols; c++) c === 0 ? ctx.moveTo(pts[c][rowIdx].x, pts[c][rowIdx].y) : ctx.lineTo(pts[c][rowIdx].x, pts[c][rowIdx].y);
+        ctx.strokeStyle = pal.edgeGlow; ctx.lineWidth = rowIdx === 2 ? 3.5 : 6.5; ctx.stroke();
+        ctx.strokeStyle = pal.edgeCore; ctx.lineWidth = rowIdx === 2 ? 1.1 : 1.9; ctx.stroke();
+      }
+      for (let c = 1; c < cols; c += 2) for (let r = 0; r <= rows; r += 2) {
+        const p = pts[c][r], pulse = 0.55 + 0.45 * Math.sin(t * 3.1 + c * 0.7 + r * 1.5);
+        ctx.beginPath(); ctx.arc(p.x, p.y, (r === 0 || r === rows ? 2.1 : 1.5) + pulse * 1.1, 0, Math.PI * 2);
+        ctx.fillStyle = pal.nodeColor; ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    let tick = 0;
+    function draw() {
+      tick += 0.014;
+      mx += (targetMx - mx) * 0.05; my += (targetMy - my) * 0.05;
+      ctx.clearRect(0, 0, width, height);
+      const px = (mx - 0.5) * 26, py = (my - 0.5) * 18;
+
+      ctx.save();
+      const horizonY = height * 0.76, scrollPhase = (tick * 0.55) % 1;
+      for (let r = 0; r < 16; r++) {
+        const depth = (r + scrollPhase) / 16, persp = depth * depth;
+        const y = horizonY + persp * (height * 0.28) + py * 0.3;
+        const spread = width * (0.45 + persp * 0.78), originX = width * 0.24 - spread * 0.36 + px * 0.4;
+        const alpha = Math.sin(depth * Math.PI) * 0.42;
+        for (let c = 0; c < 34; c++) {
+          const x = originX + (c / 33) * spread;
+          if (x < -10 || x > width + 10) continue;
+          ctx.fillStyle = c % 4 === 0 ? `rgba(16,224,152,${alpha})` : `rgba(56,189,248,${alpha})`;
+          ctx.beginPath(); ctx.arc(x, y, 0.7 + persp * 1.65, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      const mapW = Math.min(width * 0.56, 760), mapH = mapW * 0.48, mapX = width * 0.045 + px * 0.45, mapY = height * 0.33 + py * 0.35;
+      ctx.save();
+      for (const d of mapDots) {
+        const twinkle = 0.16 + 0.16 * Math.sin(tick * 2.2 + d.phase);
+        ctx.fillStyle = `rgba(96,165,250,${twinkle})`;
+        ctx.beginPath(); ctx.arc(mapX + d.nx * mapW, mapY + d.ny * mapH, d.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const arc of flightArcs) {
+        arc.t = (arc.t + arc.speed) % 1;
+        const h1 = hubs[arc.from], h2 = hubs[arc.to];
+        const x1 = mapX + h1.nx * mapW, y1 = mapY + h1.ny * mapH, x2 = mapX + h2.nx * mapW, y2 = mapY + h2.ny * mapH;
+        const cx = (x1 + x2) * 0.5, cy = Math.min(y1, y2) - arc.arcLift;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2);
+        ctx.strokeStyle = 'rgba(96,165,250,0.22)'; ctx.lineWidth = 1.05; ctx.stroke();
+        for (let s = 0; s < 10; s++) {
+          const u = Math.max(0, arc.t - s * 0.016), inv = 1 - u;
+          const ax = inv*inv*x1 + 2*inv*u*cx + u*u*x2, ay = inv*inv*y1 + 2*inv*u*cy + u*u*y2;
+          ctx.beginPath(); ctx.arc(ax, ay, (1 - s / 10) * 3.1 + 0.5, 0, Math.PI * 2);
+          ctx.fillStyle = s === 0 ? '#fff' : `rgba(56,189,248,${(1 - s / 10) * 0.85})`; ctx.fill();
+        }
+      }
+      for (const h of hubs) {
+        const hx = mapX + h.nx * mapW, hy = mapY + h.ny * mapH, rp = (tick * 0.45 + h.phase) % 1;
+        ctx.beginPath(); ctx.arc(hx, hy, 4 + rp * 22, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(125,211,252,${(1 - rp) * 0.45})`; ctx.lineWidth = 1.1; ctx.stroke();
+        const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 12);
+        g.addColorStop(0, 'rgba(255,255,255,0.96)'); g.addColorStop(0.35, 'rgba(56,189,248,0.65)'); g.addColorStop(1, 'rgba(0,47,167,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      drawMeshWave(greenWave, tick, {
+        fillTop: 'rgba(6,182,132,0.14)', fillMid: 'rgba(16,232,158,0.24)', fillBot: 'rgba(0,196,140,0.10)',
+        meshLine: 'rgba(110,255,206,0.30)', edgeGlow: 'rgba(16,232,158,0.34)', edgeCore: 'rgba(209,255,238,0.90)', nodeColor: 'rgba(167,255,224,0.92)'
+      }, px * 0.8, py * 0.6);
+      drawMeshWave(blueWave, tick, {
+        fillTop: 'rgba(22,104,255,0.16)', fillMid: 'rgba(37,135,255,0.28)', fillBot: 'rgba(56,189,248,0.14)',
+        meshLine: 'rgba(147,210,255,0.34)', edgeGlow: 'rgba(37,145,255,0.42)', edgeCore: 'rgba(219,244,255,0.95)', nodeColor: 'rgba(186,230,255,0.95)'
+      }, px * 1.15, py * 0.85);
+
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const r of waveRunners) {
+        r.u += r.speed; if (r.u > 1.08) r.u = -0.06;
+        const fn = r.wave === 'blue' ? blueWave : greenWave, { y: wy, thick } = fn(r.u, tick);
+        const x = r.u * width + px * (r.wave === 'blue' ? 1.15 : 0.8), y = wy + r.lane * thick * 0.85 + py * 0.7;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 16);
+        g.addColorStop(0, 'rgba(255,255,255,0.98)');
+        g.addColorStop(0.35, r.wave === 'blue' ? 'rgba(56,189,248,0.72)' : 'rgba(16,232,158,0.72)');
+        g.addColorStop(1, 'rgba(0,47,167,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const s of sparks) {
+        s.x += s.vx; s.y += s.vy;
+        if (s.x > width + 20) s.x = -10;
+        if (s.y < -20) { s.y = height + 10; s.x = Math.random() * width; }
+        ctx.globalAlpha = Math.max(0.1, 0.35 + 0.55 * Math.sin(tick * 2.5 + s.phase));
+        ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
