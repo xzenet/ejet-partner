@@ -2,25 +2,95 @@
   <!-- Login Screen -->
   <div v-if="!token" class="login-wrap">
     <WinWinTechBg />
-    <div class="glass-panel-strong login-card">
-      <div class="brand-head">
-        <img src="/ejet-logo.png" alt="易捷渠道管理" class="brand-logo" />
-        <p class="subtitle">公司管理中心 · 合作共赢 · 透明结算 · 严密隔离</p>
-      </div>
+    <header class="login-topbar">
+      <img src="/ejet-logo-dark.png" alt="易捷渠道管理" class="login-top-logo" />
+      <span class="portal-pill">公司管理中心</span>
+    </header>
 
-      <el-form :model="loginForm" @submit.prevent="doLogin" label-position="top">
-        <el-form-item label="管理员 / 财务 / 销售账号">
-          <el-input v-model="loginForm.username" placeholder="请输入账号" size="large" />
-        </el-form-item>
-        <el-form-item label="登录密码">
-          <el-input v-model="loginForm.password" type="password" show-password placeholder="请输入密码" size="large" />
-        </el-form-item>
-        <el-button type="primary" size="large" class="login-btn" :loading="loading" @click="doLogin">
-          登录管理后台
-        </el-button>
-      </el-form>
-      <div class="login-foot">© 2026 EJET Partner · GNU AGPL-3.0 · 版权联系 QQ: 26881858</div>
+    <div class="login-stage">
+      <section class="login-hero">
+        <h1 class="hero-headline">携手合作，共创价值</h1>
+        <div class="hero-accent-bar"></div>
+        <p class="hero-tagline">连接优质资源 &nbsp;·&nbsp; 共享合作机遇 &nbsp;·&nbsp; 实现持续增长</p>
+      </section>
+
+      <section class="login-card">
+        <span class="card-flare card-flare-top" aria-hidden="true"></span>
+        <span class="card-flare card-flare-bottom" aria-hidden="true"></span>
+
+        <div class="card-head">
+          <h2 class="card-title">欢迎登录</h2>
+          <p class="card-sub">开启您的渠道合作之旅</p>
+        </div>
+
+        <form class="login-form" @submit.prevent="doLogin">
+          <label class="dark-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+            </svg>
+            <input
+              v-model="loginForm.username"
+              type="text"
+              autocomplete="username"
+              placeholder="请输入账号"
+              class="field-input"
+              required
+            />
+          </label>
+
+          <label class="dark-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4.5" y="10.5" width="15" height="10" rx="2.2" />
+              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+              <circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+            <input
+              v-model="loginForm.password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="请输入密码"
+              class="field-input"
+              required
+            />
+            <button
+              type="button"
+              class="eye-toggle"
+              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              @click="showPassword = !showPassword"
+            >
+              <svg v-if="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+                <circle cx="12" cy="12" r="2.8" />
+                <path d="M3 3l18 18" />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+                <circle cx="12" cy="12" r="2.8" />
+              </svg>
+            </button>
+          </label>
+
+          <div class="login-meta-row">
+            <label class="remember-label">
+              <input v-model="rememberAccount" type="checkbox" class="remember-check" />
+              <span class="check-box"></span>
+              <span>记住账号</span>
+            </label>
+            <button type="button" class="forgot-link" @click="onForgotPassword">忘记密码</button>
+          </div>
+
+          <button type="submit" class="login-submit-btn" :disabled="loading">
+            <span class="btn-sheen" aria-hidden="true"></span>
+            <span>{{ loading ? '正在登录...' : '登录系统' }}</span>
+          </button>
+        </form>
+      </section>
     </div>
+
+    <footer class="login-foot">
+      © EJET 易捷 · 渠道合作管理平台 · GNU AGPL-3.0 · 版权联系 QQ: 26881858
+    </footer>
   </div>
 
   <!-- Main Workspace -->
@@ -490,8 +560,15 @@ import WinWinTechBg from './components/WinWinTechBg.vue'
 const token = ref(localStorage.getItem('ejet_admin_token') || '')
 const user = ref<any>(JSON.parse(localStorage.getItem('ejet_admin_user') || 'null'))
 const loading = ref(false)
-const loginForm = ref({ username: '', password: '' })
+const savedAdminUser = localStorage.getItem('ejet_admin_saved_username') || ''
+const loginForm = ref({ username: savedAdminUser, password: '' })
+const rememberAccount = ref(true)
+const showPassword = ref(false)
 const activeTab = ref('dashboard')
+
+function onForgotPassword() {
+  ElMessage.info('请联系公司系统管理员重置密码，或联系技术支持 QQ: 26881858')
+}
 
 const navItems = [
   { key: 'dashboard', label: '经营工作台' },
@@ -537,6 +614,11 @@ async function doLogin() {
     user.value = res.data.user
     localStorage.setItem('ejet_admin_token', token.value)
     localStorage.setItem('ejet_admin_user', JSON.stringify(user.value))
+    if (rememberAccount.value) {
+      localStorage.setItem('ejet_admin_saved_username', loginForm.value.username)
+    } else {
+      localStorage.removeItem('ejet_admin_saved_username')
+    }
     ElMessage.success('登录成功')
     await refreshCurrent()
   } catch (e: any) {
@@ -789,49 +871,345 @@ onMounted(() => {
 
 <style scoped>
 .login-wrap {
+  position: relative;
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px clamp(24px, 5vw, 72px) 22px;
+  overflow: hidden;
+  color: #f8fafc;
+}
+.login-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
+  gap: 14px;
+  animation: fadeSlideDown 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.login-top-logo {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 18px rgba(14, 165, 233, 0.25));
+}
+.portal-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #bae6fd;
+  background: rgba(22, 104, 255, 0.2);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  backdrop-filter: blur(8px);
+}
+.login-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1240px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 440px);
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+  padding: 24px 0 36px;
+}
+.login-hero {
+  align-self: start;
+  padding-top: clamp(16px, 5vh, 52px);
+  animation: fadeSlideUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+.hero-headline {
+  margin: 0;
+  font-size: clamp(34px, 4.4vw, 56px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.18;
+  color: #ffffff;
+  text-shadow: 0 8px 32px rgba(2, 12, 42, 0.55);
+}
+.hero-accent-bar {
+  position: relative;
+  width: 108px;
+  height: 5px;
+  margin: 22px 0 24px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1668ff 0%, #09cf8f 100%);
+  box-shadow: 0 0 18px rgba(9, 207, 143, 0.55);
+  overflow: hidden;
+}
+.hero-accent-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: translateX(-100%);
+  animation: barGlide 3.2s ease-in-out infinite;
+}
+.hero-tagline {
+  margin: 0;
+  font-size: clamp(15px, 1.45vw, 20px);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(219, 234, 254, 0.86);
 }
 .login-card {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 430px;
-  padding: 36px 32px;
+  padding: 42px 36px 40px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(24, 54, 122, 0.48) 0%, rgba(11, 28, 72, 0.58) 100%);
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  box-shadow:
+    0 24px 64px rgba(1, 8, 28, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  animation: cardEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  overflow: hidden;
 }
-.brand-head {
+.card-flare {
+  position: absolute;
+  left: 15%;
+  width: 70%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.95), rgba(255, 255, 255, 0.98), rgba(52, 211, 153, 0.85), transparent);
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
+}
+.card-flare-top {
+  top: 0;
+  animation: flareSweep 5.5s ease-in-out infinite alternate;
+}
+.card-flare-bottom {
+  bottom: 0;
+  opacity: 0.72;
+  animation: flareSweep 5.5s ease-in-out infinite alternate-reverse;
+}
+.card-head {
+  margin-bottom: 28px;
+}
+.card-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+.card-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: rgba(191, 219, 254, 0.78);
+}
+.login-form {
   display: flex;
   flex-direction: column;
+  gap: 18px;
+}
+.dark-field {
+  display: flex;
   align-items: center;
-  text-align: center;
-  gap: 8px;
-  margin-bottom: 22px;
+  gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgba(10, 24, 62, 0.46);
+  border: 1px solid rgba(148, 197, 255, 0.32);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
 }
-.brand-logo {
-  height: 54px;
-  max-width: 100%;
-  width: auto;
-  object-fit: contain;
+.dark-field:focus-within {
+  background: rgba(12, 30, 76, 0.68);
+  border-color: rgba(56, 189, 248, 0.9);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2), 0 0 22px rgba(22, 104, 255, 0.25);
 }
-.subtitle {
-  margin: 0;
-  font-size: 13px;
-  color: #475569;
+.field-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: rgba(191, 219, 254, 0.8);
 }
-.login-btn {
-  width: 100%;
-  height: 44px;
+.field-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
   font-size: 15px;
-  margin-top: 8px;
+  letter-spacing: 0.01em;
+}
+.field-input::placeholder {
+  color: rgba(191, 219, 254, 0.56);
+}
+.eye-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(191, 219, 254, 0.68);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.eye-toggle:hover {
+  color: #ffffff;
+}
+.eye-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+.login-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 14px;
+}
+.remember-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: rgba(219, 234, 254, 0.88);
+  cursor: pointer;
+  user-select: none;
+}
+.remember-check {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.check-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid rgba(147, 197, 253, 0.5);
+  background: rgba(10, 24, 62, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+.remember-check:checked + .check-box {
+  border-color: #2563eb;
+  background: linear-gradient(135deg, #1668ff, #2563eb);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.55);
+}
+.remember-check:checked + .check-box::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: rotate(42deg) translate(-1px, -1px);
+}
+.forgot-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 14px;
+  color: #60a5fa;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.forgot-link:hover {
+  color: #34d399;
+}
+.login-submit-btn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 52px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #1565ff 0%, #1198e8 52%, #08cf8e 100%);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(17, 152, 232, 0.38), 0 0 22px rgba(8, 207, 142, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+.login-submit-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 34px rgba(17, 152, 232, 0.5), 0 0 28px rgba(8, 207, 142, 0.38);
+}
+.login-submit-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.login-submit-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+.btn-sheen {
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+  transform: skewX(-20deg);
+  animation: btnSheen 3.6s ease-in-out infinite;
 }
 .login-foot {
-  margin-top: 20px;
+  position: relative;
+  z-index: 2;
   text-align: center;
-  font-size: 12px;
-  color: #64748b;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: rgba(191, 219, 254, 0.68);
+}
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes barGlide {
+  0%, 20% { transform: translateX(-110%); }
+  65%, 100% { transform: translateX(130%); }
+}
+@keyframes flareSweep {
+  0% { transform: translateX(-14%); opacity: 0.65; }
+  50% { opacity: 1; }
+  100% { transform: translateX(14%); opacity: 0.65; }
+}
+@keyframes btnSheen {
+  0%, 35% { left: -60%; }
+  75%, 100% { left: 130%; }
+}
+@media (max-width: 920px) {
+  .login-stage {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 16px 0 24px;
+  }
+  .login-hero {
+    padding-top: 8px;
+  }
+  .login-card {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 34px 26px 32px;
+  }
 }
 .admin-shell {
   display: flex;
