@@ -22,7 +22,7 @@
           </van-button>
         </div>
       </van-form>
-      <div class="login-note">© 2026 EJET Partner · GNU AGPL-3.0 · 仅展示本人归属数据 · 保留版权标识</div>
+      <div class="login-note">© 2026 EJET Partner · GNU AGPL-3.0 · 版权联系 QQ: 26881858</div>
     </div>
   </div>
 
