@@ -1,8 +1,10 @@
 import axios from 'axios'
+import { adminDemoAdapter } from './demoMock'
 
 const api = axios.create({
   baseURL: '/api/v1',
-  timeout: 15000
+  timeout: 15000,
+  adapter: import.meta.env.VITE_DEMO_MODE === 'true' ? adminDemoAdapter : undefined
 })
 
 api.interceptors.request.use((config) => {

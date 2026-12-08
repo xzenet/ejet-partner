@@ -1,0 +1,237 @@
+import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios'
+
+const USERS: Record<string, { password: string; displayName: string; roles: string[] }> = {
+  admin: { password: 'Admin@2026!', displayName: '陈总（管理员）', roles: ['admin'] },
+  sales1: { password: 'Sales@2026!', displayName: '林销售（公司销售）', roles: ['sales'] },
+  finance1: { password: 'Finance@2026!', displayName: '赵审核（财务审核）', roles: ['finance'] },
+  finance2: { password: 'Finance@2026!', displayName: '钱出纳（财务付款）', roles: ['finance'] },
+  auditor1: { password: 'Audit@2026!', displayName: '孙审计（只读审计）', roles: ['auditor'] }
+}
+
+const state = {
+  partners: [
+    { id: 1, code: 'PRT-DEMO-A', displayName: '[DEMO] 张明远', rankCode: 'GOLD', referrerPartnerId: null, status: 'ACTIVE' },
+    { id: 2, code: 'PRT-DEMO-B', displayName: '[DEMO] 李思齐', rankCode: 'SILVER', referrerPartnerId: 1, status: 'ACTIVE' }
+  ],
+  claims: [
+    { id: 101, partnerId: 1, submittedName: '上海智联工业装备有限公司', industry: '智能制造', region: '上海市', status: 'PENDING', createdAt: '2026-12-07 10:15:00' },
+    { id: 102, partnerId: 2, submittedName: '深圳前海云算科技有限公司', industry: '算力中心', region: '深圳市', status: 'APPROVED', createdAt: '2026-12-06 14:20:00' }
+  ],
+  customers: [
+    { id: 201, customerCode: 'CUST-DEMO-A1', legalName: '[DEMO] 华东智造科技有限公司', industry: '制造业', region: '上海市', partnerId: 1, protectionStage: 'DEAL_BOUND', status: 'ACTIVE' },
+    { id: 202, customerCode: 'CUST-DEMO-A2', legalName: '[DEMO] 星辰数字政务中心', industry: '政企服务', region: '杭州市', partnerId: 1, protectionStage: 'OPP_PROTECTED', status: 'ACTIVE' },
+    { id: 203, customerCode: 'CUST-DEMO-B1', legalName: '[DEMO] 南方能源集团信息部', industry: '能源电力', region: '深圳市', partnerId: 2, protectionStage: 'DEAL_BOUND', status: 'ACTIVE' }
+  ],
+  products: [
+    { id: 1, sku: 'EJET-XC-001', name: '[DEMO] EJET 信创桌面终端 X1', categoryId: 1, unit: '台', externalPrice: 6000, internalCost: 4300, status: 'ACTIVE' },
+    { id: 2, sku: 'EJET-SRV-002', name: '[DEMO] EJET AI 算力服务器 S8', categoryId: 2, unit: '台', externalPrice: 180000, internalCost: 138000, status: 'ACTIVE' },
+    { id: 3, sku: 'EJET-AI-004', name: '[DEMO] EJET 企业级 AI 智能体方案', categoryId: 3, unit: '套', externalPrice: 120000, internalCost: 52000, status: 'ACTIVE' },
+    { id: 4, sku: 'EJET-SW-003', name: '[DEMO] EJET 智能办公协同平台 V3', categoryId: 4, unit: '套', externalPrice: 40000, internalCost: 12000, status: 'ACTIVE' }
+  ],
+  rules: [
+    { id: 1, code: 'RULE-CAT-XC', scope: 'CATEGORY_DEFAULT', categoryId: 1, rate: 0.03, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' },
+    { id: 2, code: 'RULE-CAT-AI', scope: 'CATEGORY_DEFAULT', categoryId: 3, rate: 0.1, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' },
+    { id: 3, code: 'RULE-CAT-SW', scope: 'CATEGORY_DEFAULT', categoryId: 4, rate: 0.1, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' },
+    { id: 4, code: 'RULE-PLAT-DEF', scope: 'PLATFORM_DEFAULT', categoryId: null, rate: 0.05, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' }
+  ],
+  orders: [
+    { id: 301, orderNo: 'ORD-20261201-001', customerId: 201, partnerId: 1, projectName: '华东智造 AI 算力扩容项目', totalAmount: 360000, receivedAmount: 240000, expectedCommission: 36000, status: 'CONFIRMED' },
+    { id: 302, orderNo: 'ORD-20261204-002', customerId: 203, partnerId: 2, projectName: '南方能源信创终端采购', totalAmount: 180000, receivedAmount: 180000, expectedCommission: 5400, status: 'CONFIRMED' }
+  ],
+  receipts: [
+    { id: 401, orderId: 301, amount: 240000, externalRef: 'BANK-20261203-8821', status: 'CONFIRMED', receivedAt: '2026-12-03 16:40:00' },
+    { id: 402, orderId: 302, amount: 180000, externalRef: 'BANK-20261205-9102', status: 'CONFIRMED', receivedAt: '2026-12-05 11:12:00' }
+  ],
+  settlements: [
+    { id: 501, periodKey: '2026-12', totalAmount: 29400, status: 'APPROVED', createdAt: '2026-12-06 09:00:00' }
+  ],
+  withdrawals: [
+    { id: 601, withdrawalNo: 'WDR-20261207-001', partnerId: 1, amount: 8000, status: 'PENDING_REVIEW', createdAt: '2026-12-07 15:20:00' },
+    { id: 602, withdrawalNo: 'WDR-20261206-002', partnerId: 2, amount: 3000, status: 'APPROVED', createdAt: '2026-12-06 18:10:00' }
+  ],
+  reconJournals: [
+    { id: 701, journalNo: 'JRN-20261203-01', bizType: 'RECEIPT_COMMISSION', partnerId: 1, amount: 24000, reconciledFlag: 1, remark: '财务已核对', createdAt: '2026-12-03 16:41:00' },
+    { id: 702, journalNo: 'JRN-20261205-02', bizType: 'RECEIPT_COMMISSION', partnerId: 2, amount: 5400, reconciledFlag: 0, remark: '', createdAt: '2026-12-05 11:13:00' },
+    { id: 703, journalNo: 'JRN-20261205-03', bizType: 'MENTOR_SERVICE_FEE', partnerId: 1, amount: 2700, reconciledFlag: 0, remark: '一级培育服务费（公司池出资）', createdAt: '2026-12-05 11:13:02' }
+  ],
+  audits: [
+    { id: 801, actorName: '陈总（管理员）', action: 'ORDER_CONFIRM', targetType: 'SALES_ORDER', targetId: '301', createdAt: '2026-12-01 11:00:00' },
+    { id: 802, actorName: '赵审核（财务审核）', action: 'RECEIPT_CONFIRM', targetType: 'RECEIPT', targetId: '401', createdAt: '2026-12-03 16:40:30' }
+  ]
+}
+
+function ok(config: InternalAxiosRequestConfig, data: any): AxiosResponse {
+  return { data: { code: 0, message: 'ok', data }, status: 200, statusText: 'OK', headers: {}, config }
+}
+
+function fail(config: InternalAxiosRequestConfig, status: number, message: string): Promise<never> {
+  return Promise.reject({ response: { status, data: { code: status, message } }, message })
+}
+
+export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Promise<AxiosResponse> {
+  const method = (config.method || 'get').toLowerCase()
+  const path = (config.url || '').replace(/^\/api\/v1/, '')
+  const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {})
+
+  if (method === 'post' && path === '/auth/login') {
+    const u = USERS[body.username]
+    if (!u || u.password !== body.password) {
+      return fail(config, 401, '账号或密码错误（演示可用 admin / Admin@2026!）')
+    }
+    return ok(config, {
+      token: 'demo-admin-token-' + body.username,
+      user: { username: body.username, displayName: u.displayName, roles: u.roles }
+    })
+  }
+  if (method === 'post' && path === '/auth/logout') return ok(config, null)
+
+  if (method === 'get' && path === '/admin/dashboard') {
+    const totalSales = state.orders.reduce((s, o) => s + o.totalAmount, 0)
+    const totalReceived = state.orders.reduce((s, o) => s + o.receivedAmount, 0)
+    return ok(config, {
+      totalSales,
+      totalReceived,
+      totalReceivable: totalSales - totalReceived,
+      expectedCommission: state.orders.reduce((s, o) => s + o.expectedCommission, 0),
+      pendingCommission: 12000,
+      availableCommission: 18700,
+      frozenCommission: 8000,
+      recoveryCommission: 0,
+      paidCommission: 14600,
+      partnerCount: state.partners.length,
+      customerCount: state.customers.length,
+      orderCount: state.orders.length,
+      pendingClaimCount: state.claims.filter((c) => c.status === 'PENDING').length,
+      pendingWithdrawalCount: state.withdrawals.filter((w) => w.status === 'PENDING_REVIEW').length,
+      partnerRanking: [
+        { code: 'PRT-DEMO-A', displayName: '[DEMO] 张明远', salesAmount: 360000 },
+        { code: 'PRT-DEMO-B', displayName: '[DEMO] 李思齐', salesAmount: 180000 }
+      ]
+    })
+  }
+
+  if (method === 'get' && path === '/admin/partners') return ok(config, state.partners)
+  if (method === 'post' && path === '/admin/partners') {
+    state.partners.push({ id: Date.now(), code: body.code || 'PRT-NEW', displayName: body.displayName || '新伙伴', rankCode: 'BRONZE', referrerPartnerId: null, status: 'ACTIVE' })
+    return ok(config, { created: true })
+  }
+  if (method === 'post' && /\/admin\/partners\/\d+\/status/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const p = state.partners.find((x) => x.id === id)
+    if (p) p.status = body.status
+    return ok(config, p)
+  }
+  if (method === 'post' && /\/admin\/partners\/\d+\/referrer/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const p = state.partners.find((x) => x.id === id)
+    if (p) p.referrerPartnerId = body.referrerPartnerId
+    return ok(config, p)
+  }
+  if (method === 'post' && path === '/admin/incentives/tier-bonus/run') {
+    return ok(config, { rewardedPartners: 2, totalBonus: 4500 })
+  }
+
+  if (method === 'get' && path === '/admin/claims') return ok(config, state.claims)
+  if (method === 'post' && /\/admin\/claims\/\d+\/approve/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const c = state.claims.find((x) => x.id === id)
+    if (c) c.status = 'APPROVED'
+    return ok(config, c)
+  }
+  if (method === 'post' && /\/admin\/claims\/\d+\/reject/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const c = state.claims.find((x) => x.id === id)
+    if (c) c.status = 'REJECTED'
+    return ok(config, c)
+  }
+
+  if (method === 'get' && path === '/admin/customers') return ok(config, state.customers)
+  if (method === 'post' && /\/admin\/customers\/\d+\/transfer/.test(path)) return ok(config, { transferred: true })
+
+  if (method === 'get' && path === '/admin/products') return ok(config, state.products)
+  if (method === 'post' && path === '/admin/products') {
+    state.products.push({ id: Date.now(), ...body, status: 'ACTIVE' })
+    return ok(config, { created: true })
+  }
+  if (method === 'get' && path === '/admin/rules') return ok(config, state.rules)
+  if (method === 'post' && path === '/admin/rules') {
+    state.rules.push({ id: Date.now(), code: 'RULE-NEW-' + (state.rules.length + 1), ...body, status: 'DRAFT' })
+    return ok(config, { created: true })
+  }
+  if (method === 'post' && /\/admin\/rules\/\d+\/publish/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const r = state.rules.find((x) => x.id === id)
+    if (r) r.status = 'PUBLISHED'
+    return ok(config, r)
+  }
+
+  if (method === 'get' && path === '/admin/orders') return ok(config, state.orders)
+  if (method === 'post' && path === '/admin/orders') {
+    state.orders.unshift({ id: Date.now(), orderNo: 'ORD-DEMO-' + Date.now().toString().slice(-4), customerId: body.customerId || 201, partnerId: 1, projectName: body.projectName || '新项目订单', totalAmount: 60000, receivedAmount: 0, expectedCommission: 6000, status: 'DRAFT' })
+    return ok(config, { created: true })
+  }
+  if (method === 'post' && /\/admin\/orders\/\d+\/confirm/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const o = state.orders.find((x) => x.id === id)
+    if (o) o.status = 'CONFIRMED'
+    return ok(config, o)
+  }
+
+  if (method === 'get' && path === '/admin/receipts') return ok(config, state.receipts)
+  if (method === 'post' && path === '/admin/receipts') {
+    state.receipts.unshift({ id: Date.now(), ...body, status: 'PENDING', receivedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+    return ok(config, { created: true })
+  }
+  if (method === 'post' && /\/admin\/receipts\/\d+\/confirm/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const r = state.receipts.find((x) => x.id === id)
+    if (r) r.status = 'CONFIRMED'
+    return ok(config, r)
+  }
+
+  if (method === 'get' && path === '/admin/settlements') return ok(config, state.settlements)
+  if (method === 'post' && path === '/admin/settlements/preview') {
+    state.settlements.unshift({ id: Date.now(), periodKey: '2026-12-PREVIEW', totalAmount: 12000, status: 'PREVIEW', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+    return ok(config, { created: true })
+  }
+  if (method === 'post' && /\/admin\/settlements\/\d+\/approve/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const s = state.settlements.find((x) => x.id === id)
+    if (s) s.status = 'APPROVED'
+    return ok(config, s)
+  }
+
+  if (method === 'get' && path === '/admin/withdrawals') return ok(config, state.withdrawals)
+  if (method === 'post' && /\/admin\/withdrawals\/\d+\/approve/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const w = state.withdrawals.find((x) => x.id === id)
+    if (w) w.status = 'APPROVED'
+    return ok(config, w)
+  }
+  if (method === 'post' && /\/admin\/withdrawals\/\d+\/reject/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const w = state.withdrawals.find((x) => x.id === id)
+    if (w) w.status = 'REJECTED'
+    return ok(config, w)
+  }
+  if (method === 'post' && /\/admin\/withdrawals\/\d+\/record-payment/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const w = state.withdrawals.find((x) => x.id === id)
+    if (w) w.status = 'PAID'
+    return ok(config, w)
+  }
+
+  if (method === 'get' && path === '/admin/reconciliation') {
+    return ok(config, { healthy: true, unbalancedJournalCount: 0, balanceMismatchCount: 0, checkedAt: new Date().toISOString() })
+  }
+  if (method === 'get' && path === '/admin/reconciliation/journals') return ok(config, state.reconJournals)
+  if (method === 'post' && /\/admin\/reconciliation\/journals\/\d+\/mark/.test(path)) {
+    const id = Number(path.split('/')[4])
+    const j = state.reconJournals.find((x) => x.id === id)
+    if (j) { j.reconciledFlag = 1; j.remark = body.remark || '财务已核对' }
+    return ok(config, j)
+  }
+  if (method === 'get' && path === '/admin/audit-logs') return ok(config, state.audits)
+
+  return ok(config, {})
+}

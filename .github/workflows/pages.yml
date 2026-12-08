@@ -28,12 +28,16 @@ jobs:
 
       - name: Build admin-web for GitHub Pages
         working-directory: admin-web
+        env:
+          VITE_DEMO_MODE: "true"
         run: |
           npm install
           npx vite build --base=/ejet-partner/admin/
 
       - name: Build partner-web for GitHub Pages
         working-directory: partner-web
+        env:
+          VITE_DEMO_MODE: "true"
         run: |
           npm install
           npx vite build --base=/ejet-partner/partner/
