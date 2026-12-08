@@ -20,6 +20,9 @@ public class Partner {
     private String status;
     private Boolean riskFrozen;
     private Long agreementId;
+    private Long referrerPartnerId;
+    private LocalDateTime mentorValidUntil;
+    private String rankCode;
     private LocalDateTime approvedAt;
     @Version
     private Integer version;

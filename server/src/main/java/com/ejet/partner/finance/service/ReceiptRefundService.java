@@ -14,6 +14,7 @@ import com.ejet.partner.finance.mapper.RefundMapper;
 import com.ejet.partner.ledger.entity.CommissionAccrual;
 import com.ejet.partner.ledger.mapper.CommissionAccrualMapper;
 import com.ejet.partner.ledger.service.LedgerService;
+import com.ejet.partner.partner.service.IncentiveService;
 import com.ejet.partner.sales.entity.SalesOrder;
 import com.ejet.partner.sales.entity.SalesOrderItem;
 import com.ejet.partner.sales.mapper.SalesOrderItemMapper;
@@ -44,6 +45,7 @@ public class ReceiptRefundService {
     private final CommissionAccrualMapper accrualMapper;
     private final SettlementPolicyMapper policyMapper;
     private final LedgerService ledgerService;
+    private final IncentiveService incentiveService;
     private final AuditService auditService;
 
     @Transactional
@@ -164,6 +166,12 @@ public class ReceiptRefundService {
         order.setReceiptStatus(newOrderReceived.compareTo(order.getGrossAmount()) >= 0 ? "PAID"
                 : (MoneyUtils.isPositive(newOrderReceived) ? "PARTIAL" : "UNPAID"));
         orderMapper.updateById(order);
+
+        // Compliant V1.2 incentives: strictly 1-level mentor fee (from company pool) + automatic rank upgrade
+        if (order.getPartnerIdSnapshot() != null && MoneyUtils.isPositive(totalAllocated)) {
+            incentiveService.postMentorServiceFeeOnReceipt(order.getPartnerIdSnapshot(), receipt.getId(), totalAllocated);
+            incentiveService.evaluateAndUpgradeRank(order.getPartnerIdSnapshot());
+        }
 
         auditService.record("RECEIPT_CONFIRM", "receipt", receiptId,
                 Map.of("status", "DRAFT"),

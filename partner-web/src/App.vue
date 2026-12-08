@@ -113,6 +113,20 @@
           </div>
         </div>
 
+        <div v-if="incentive?.currentRank" class="glass-card card-pad">
+          <div class="ic-head" style="margin-bottom:8px;">
+            <strong style="color:#001d6c;">合伙人职级：{{ incentive.currentRank.rankName }}</strong>
+            <van-tag type="primary" round>报备额度 {{ incentive.activeCustomerCount }} / {{ incentive.currentRank.maxActiveClaims }}</van-tag>
+          </div>
+          <van-progress :percentage="incentive.rankProgressPercent || 0" color="#002fa7" stroke-width="8" />
+          <div class="ic-meta" style="margin-top:8px;">
+            累计回款 {{ fmtMoney(incentive.cumulativeReceivedSales, hideAmount) }}
+            <span v-if="incentive.nextRank"> · 距离「{{ incentive.nextRank.rankName }}」目标 {{ fmtMoney(incentive.nextRank.minReceivedSales, hideAmount) }}</span>
+            <span v-else> · 已达最高荣誉职级</span>
+            ｜ 直接培育伙伴 {{ incentive.directMenteeCount || 0 }} 人（一级培育服务费 {{ ((incentive.mentorFeeRate || 0.015) * 100).toFixed(1) }}%）
+          </div>
+        </div>
+
         <div class="glass-card quick-box">
           <div class="section-title">快捷服务</div>
           <div class="quick-grid">
@@ -332,6 +346,7 @@ const navTabs = [
 ]
 
 const dash = ref<any>({})
+const incentive = ref<any>(null)
 const customers = ref<any[]>([])
 const claims = ref<any[]>([])
 const orders = ref<any[]>([])
@@ -394,6 +409,7 @@ async function loadAll() {
   if (!token.value) return
   try {
     dash.value = (await api.get('/partner/dashboard') as any).data
+    incentive.value = (await api.get('/partner/incentives') as any).data
     if (activeTab.value === 'customers') {
       customers.value = (await api.get('/partner/customers') as any).data
       claims.value = (await api.get('/partner/claims') as any).data

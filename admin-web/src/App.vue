@@ -123,27 +123,36 @@
       <!-- 2. Partners -->
       <section v-if="activeTab === 'partners'" class="glass-panel panel-box">
         <div class="box-head">
-          <h3 class="box-title">渠道业务员管理</h3>
-          <el-button type="primary" size="small" @click="partnerDialog = true">新建渠道伙伴</el-button>
+          <h3 class="box-title">渠道业务员管理（职级特权 · 合规一级培育）</h3>
+          <div style="display:flex;gap:8px;">
+            <el-button type="success" plain size="small" @click="runTierBonus">发放月度阶梯冲刺奖</el-button>
+            <el-button type="primary" size="small" @click="partnerDialog = true">新建渠道伙伴</el-button>
+          </div>
         </div>
         <el-table :data="partners" size="small">
-          <el-table-column prop="code" label="编码" width="140" />
+          <el-table-column prop="code" label="编码" width="135" />
           <el-table-column prop="displayName" label="姓名/主体" />
-          <el-table-column prop="type" label="类型" width="110" />
-          <el-table-column prop="status" label="状态" width="100">
+          <el-table-column prop="rankCode" label="职级" width="125">
+            <template #default="{ row }">
+              <el-tag type="primary" effect="light" size="small">{{ row.rankCode || 'BRONZE' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="referrerPartnerId" label="一级引荐人ID" width="115" />
+          <el-table-column prop="status" label="状态" width="95">
             <template #default="{ row }">
               <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" size="small">{{ row.status }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="160">
+          <el-table-column label="操作" width="235">
             <template #default="{ row }">
+              <el-button size="small" plain type="primary" @click="bindReferrerPrompt(row)">绑定引荐人</el-button>
               <el-button
                 size="small"
                 :type="row.status === 'ACTIVE' ? 'danger' : 'success'"
                 plain
                 @click="togglePartner(row)"
               >
-                {{ row.status === 'ACTIVE' ? '停用并踢出' : '启用' }}
+                {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
               </el-button>
             </template>
           </el-table-column>
@@ -611,6 +620,24 @@ async function togglePartner(row: any) {
     await api.post(`/admin/partners/${row.id}/status`, { status: next, reason: '后台状态调整' })
     ElMessage.success('状态已更新')
     await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function bindReferrerPrompt(row: any) {
+  const { value } = await ElMessageBox.prompt('请输入合规一级引荐人伙伴 ID（仅限 1 级直推，禁止多层）', '绑定一级培育引荐人').catch(() => ({ value: '' }))
+  if (!value) return
+  try {
+    await api.post(`/admin/partners/${row.id}/referrer`, { referrerPartnerId: Number(value), validMonths: 12 })
+    ElMessage.success('已绑定合规一级引荐人（有效期 12 个月）')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function runTierBonus() {
+  try {
+    const res: any = await api.post('/admin/incentives/tier-bonus/run', {})
+    const cnt = res.data?.awarded?.length ?? 0
+    ElMessage.success(`月度阶梯冲刺奖执行完成，共发放 ${cnt} 位达标伙伴`)
   } catch (e: any) { ElMessage.error(e.message) }
 }
 

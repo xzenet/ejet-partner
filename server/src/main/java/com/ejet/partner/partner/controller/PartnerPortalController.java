@@ -12,6 +12,7 @@ import com.ejet.partner.ledger.entity.CommissionJournal;
 import com.ejet.partner.ledger.entity.PartnerBalance;
 import com.ejet.partner.ledger.service.LedgerService;
 import com.ejet.partner.partner.entity.PartnerPayee;
+import com.ejet.partner.partner.service.IncentiveService;
 import com.ejet.partner.partner.service.PartnerService;
 import com.ejet.partner.product.entity.ProductCategory;
 import com.ejet.partner.product.service.ProductService;
@@ -44,6 +45,7 @@ public class PartnerPortalController {
     private final SettlementService settlementService;
     private final WithdrawalService withdrawalService;
     private final PartnerService partnerService;
+    private final IncentiveService incentiveService;
 
     public record ClaimReq(String submittedName, String identityCode, String industry, String region,
                            String contactName, String contactPhone, String demandNote) {}
@@ -217,6 +219,11 @@ public class PartnerPortalController {
         Map<String, Object> detail = orderService.getOrderDetailForPartner(partnerId, id);
         List<Map<String, Object>> journals = ledgerService.listJournalsWithEntries(partnerId, null);
         return R.ok(Map.of("order", detail, "journals", journals));
+    }
+
+    @GetMapping("/incentives")
+    public R<Map<String, Object>> myIncentives() {
+        return R.ok(incentiveService.getPartnerIncentiveProfile(SecurityUtils.requirePartnerId()));
     }
 
     @PostMapping("/withdrawals/{id}/cancel")

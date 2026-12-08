@@ -18,6 +18,9 @@ import com.ejet.partner.ledger.mapper.PartnerBalanceMapper;
 import com.ejet.partner.ledger.service.LedgerService;
 import com.ejet.partner.partner.entity.Partner;
 import com.ejet.partner.partner.entity.PartnerPayee;
+import com.ejet.partner.partner.entity.PartnerRankConfig;
+import com.ejet.partner.partner.entity.TierBonusRule;
+import com.ejet.partner.partner.service.IncentiveService;
 import com.ejet.partner.partner.service.PartnerService;
 import com.ejet.partner.product.entity.Product;
 import com.ejet.partner.product.entity.ProductAsset;
@@ -50,6 +53,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class AdminController {
     private final PartnerService partnerService;
+    private final IncentiveService incentiveService;
     private final CustomerService customerService;
     private final CustomerProtectionService protectionService;
     private final ProductService productService;
@@ -65,6 +69,8 @@ public class AdminController {
 
     public record CreatePartnerReq(String username, String password, String displayName, String code, String type) {}
     public record StatusReq(String status, String reason) {}
+    public record BindReferrerReq(Long referrerPartnerId, Integer validMonths) {}
+    public record RunTierBonusReq(String yearMonth) {}
     public record VerifyPayeeReq(boolean approve, String reason) {}
     public record ReasonReq(String reason) {}
     public record TransferReq(Long newPartnerId, String reason) {}
@@ -406,6 +412,30 @@ public class AdminController {
     @SaCheckPermission("order:adjust")
     public R<Map<String, Object>> finalSettleOrder(@PathVariable Long id, @RequestBody FinalSettleReq req) {
         return R.ok(orderService.finalSettleProjectOrder(id, req.finalActualCost(), req.reason()));
+    }
+
+    @GetMapping("/incentives/ranks")
+    @SaCheckPermission("dashboard:admin")
+    public R<List<PartnerRankConfig>> listRanks() {
+        return R.ok(incentiveService.listRanks());
+    }
+
+    @GetMapping("/incentives/tier-rules")
+    @SaCheckPermission("dashboard:admin")
+    public R<List<TierBonusRule>> listTierRules() {
+        return R.ok(incentiveService.listTierRules());
+    }
+
+    @PostMapping("/partners/{id}/referrer")
+    @SaCheckPermission("partner:manage")
+    public R<Partner> bindReferrer(@PathVariable Long id, @RequestBody BindReferrerReq req) {
+        return R.ok(incentiveService.bindReferrer(id, req.referrerPartnerId(), req.validMonths()));
+    }
+
+    @PostMapping("/incentives/tier-bonus/run")
+    @SaCheckPermission("settlement:approve")
+    public R<Map<String, Object>> runTierBonus(@RequestBody(required = false) RunTierBonusReq req) {
+        return R.ok(incentiveService.runMonthlyTierBonus(req != null ? req.yearMonth() : null));
     }
 
     // --- Reconciliation, Audit & Settings ---
