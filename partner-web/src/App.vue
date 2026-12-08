@@ -131,51 +131,253 @@
 
       <!-- 1. Home / Dashboard -->
       <section v-if="activeTab === 'home'" class="stack">
-        <div class="klein-hero hero-card">
-          <div class="hero-top">
-            <span>当前可提现佣金（元）</span>
-            <button class="eye-btn" @click="hideAmount = !hideAmount">{{ hideAmount ? '显示' : '隐藏' }}</button>
-          </div>
-          <div class="hero-amount money">{{ fmtMoney(dash.balance?.available, hideAmount) }}</div>
-          <div class="hero-metrics">
-            <div>
-              <div class="hm-label">待结算</div>
-              <div class="hm-val money">{{ fmtMoney(dash.balance?.pending, hideAmount) }}</div>
+        <!-- 伙伴身份全景卡 -->
+        <div class="glass-card pano-profile-card">
+          <div class="pano-head">
+            <div class="pano-title-row">
+              <span class="pano-name">{{ dash.profile?.displayName || user?.displayName }}</span>
+              <span class="pano-badge badge-id">ID: {{ dash.profile?.id ?? user?.id ?? '—' }}</span>
+              <span class="pano-badge badge-rank">{{ zhLabel(dash.profile?.rankCode || incentive?.currentRank?.rankCode) || incentive?.currentRank?.rankName || '普通伙伴' }}</span>
+              <span :class="['pano-badge', (dash.profile?.status || 'ACTIVE') === 'ACTIVE' ? 'badge-ok' : 'badge-warn']">
+                {{ (dash.profile?.status || 'ACTIVE') === 'ACTIVE' ? '正常启用' : zhLabel(dash.profile?.status) }}
+              </span>
             </div>
-            <div>
-              <div class="hm-label">提现处理中</div>
-              <div class="hm-val money">{{ fmtMoney(dash.balance?.frozen, hideAmount) }}</div>
-            </div>
-            <div>
-              <div class="hm-label">累计已提现</div>
-              <div class="hm-val money">{{ fmtMoney(dash.balance?.paid, hideAmount) }}</div>
+            <div class="pano-actions">
+              <button class="outline-pill-btn" @click="hideAmount = !hideAmount">{{ hideAmount ? '显示金额' : '隐藏金额' }}</button>
+              <button class="outline-pill-btn" @click="switchTab('profile')">收款账户</button>
             </div>
           </div>
-          <div class="hero-window">
-            提现开放窗口：每月 {{ dash.window?.windowStartDay || 5 }}–{{ dash.window?.windowEndDay || 10 }} 日
-            （{{ dash.window?.isOpenNow ? '当前开放中' : '下次开放 ' + (dash.window?.nextWindowStart || '') }}）
+          <div class="pano-meta-grid">
+            <div class="pm-item"><span class="pm-k">伙伴编码：</span><b>{{ dash.profile?.code || user?.code || '—' }}</b></div>
+            <div class="pm-item"><span class="pm-k">登录账号：</span><b>{{ dash.profile?.username || user?.username || '—' }}</b></div>
+            <div class="pm-item"><span class="pm-k">伙伴类型：</span><b>{{ zhLabel(dash.profile?.type || 'INDIVIDUAL') }}</b></div>
+            <div class="pm-item"><span class="pm-k">风控状态：</span><b :class="dash.profile?.riskFrozen ? 'text-danger' : ''">{{ dash.profile?.riskFrozen ? '风控冻结' : '正常' }}</b></div>
+            <div class="pm-item"><span class="pm-k">一级引荐人：</span><b>{{ dash.profile?.referrerName || '无（直属公司）' }}</b></div>
+            <div class="pm-item">
+              <span class="pm-k">报备额度：</span>
+              <b>{{ incentive?.activeCustomerCount ?? customers.length }} / {{ incentive?.currentRank?.maxActiveClaims ?? 30 }}</b>
+            </div>
           </div>
         </div>
 
-        <div class="stat-grid">
-          <div class="glass-card stat-box">
-            <div class="st-label">待回款预计佣金</div>
-            <div class="st-val money">{{ fmtMoney(dash.awaitingReceiptCommission, hideAmount) }}</div>
+        <!-- 6 张资金余额全景卡（3×2） -->
+        <div class="balance-six-grid">
+          <div class="bal-card bal-primary">
+            <div class="bal-label">可提现余额</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.available, hideAmount) }}</div>
           </div>
-          <div class="glass-card stat-box">
-            <div class="st-label">累计销售额</div>
-            <div class="st-val money">{{ fmtMoney(dash.totalSalesAmount, hideAmount) }}</div>
+          <div class="bal-card">
+            <div class="bal-label">待结算佣金</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.pending, hideAmount) }}</div>
           </div>
-          <div class="glass-card stat-box">
-            <div class="st-label">我的客户</div>
-            <div class="st-val money">{{ dash.customerCount ?? 0 }}</div>
+          <div class="bal-card">
+            <div class="bal-label">提现冻结中</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.frozen, hideAmount) }}</div>
           </div>
-          <div class="glass-card stat-box">
-            <div class="st-label">已确认订单</div>
-            <div class="st-val money">{{ dash.orderCount ?? 0 }}</div>
+          <div class="bal-card">
+            <div class="bal-label">累计已发放</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.paid, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">退款待抵扣</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.recovery ?? 0, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">累计扣减</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.deduction ?? 0, hideAmount) }}</div>
           </div>
         </div>
 
+        <!-- 经营概览与提现窗口条 -->
+        <div class="glass-card window-strip">
+          <div class="ws-item">
+            <span class="ws-k">提现开放窗口</span>
+            <b class="klein-text">每月 {{ dash.window?.windowStartDay || 5 }}–{{ dash.window?.windowEndDay || 10 }} 日</b>
+            <span class="ws-pill" :class="dash.window?.isOpenNow ? 'pill-open' : 'pill-wait'">
+              {{ dash.window?.isOpenNow ? '当前开放中' : '下次开放 ' + (dash.window?.nextWindowStart || '') }}
+            </span>
+          </div>
+          <div class="ws-stats">
+            <span>待回款预计佣金：<b class="money klein-text">{{ fmtMoney(dash.awaitingReceiptCommission, hideAmount) }}</b></span>
+            <span>累计销售额：<b class="money">{{ fmtMoney(dash.totalSalesAmount, hideAmount) }}</b></span>
+          </div>
+        </div>
+
+        <!-- 全景业务明细 5 标签页 -->
+        <div class="glass-card card-pad">
+          <div class="pano-tabs">
+            <button :class="['ptab-btn', { active: homePanoTab === 'customers' }]" @click="homePanoTab = 'customers'">
+              名下客户 ({{ customers.length }})
+            </button>
+            <button :class="['ptab-btn', { active: homePanoTab === 'orders' }]" @click="homePanoTab = 'orders'">
+              关联订单 ({{ orders.length }})
+            </button>
+            <button :class="['ptab-btn', { active: homePanoTab === 'ledger' }]" @click="homePanoTab = 'ledger'">
+              提现与佣金流水 ({{ withdrawals.length + journals.length }})
+            </button>
+            <button :class="['ptab-btn', { active: homePanoTab === 'claims' }]" @click="homePanoTab = 'claims'">
+              客户报备 ({{ claims.length }})
+            </button>
+            <button :class="['ptab-btn', { active: homePanoTab === 'team' }]" @click="homePanoTab = 'team'">
+              培育伙伴与收款账户
+            </button>
+          </div>
+
+          <!-- Tab 1: 名下客户 -->
+          <div v-if="homePanoTab === 'customers'" class="pano-tab-body">
+            <van-empty v-if="!customers.length" description="暂无名下归属客户" />
+            <div v-else class="table-wrap">
+              <table class="pano-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>客户编码</th>
+                    <th>客户名称</th>
+                    <th>行业</th>
+                    <th>地区</th>
+                    <th>状态/保护期</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="c in customers" :key="c.id">
+                    <td>{{ c.id }}</td>
+                    <td class="mono">{{ c.customerCode }}</td>
+                    <td><b>{{ c.legalName }}</b></td>
+                    <td>{{ c.industry || '通用行业' }}</td>
+                    <td>{{ c.region || '—' }}</td>
+                    <td><span class="stage-pill">{{ zhLabel(c.protectionStage || c.status) }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 2: 关联订单 -->
+          <div v-if="homePanoTab === 'orders'" class="pano-tab-body">
+            <van-empty v-if="!orders.length" description="暂无关联销售订单" />
+            <div v-else class="table-wrap">
+              <table class="pano-table">
+                <thead>
+                  <tr>
+                    <th>订单号</th>
+                    <th>项目 / 客户</th>
+                    <th>合同额</th>
+                    <th>已回款</th>
+                    <th>预计佣金</th>
+                    <th>状态</th>
+                    <th>明细</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="o in orders" :key="o.id">
+                    <td class="mono">{{ o.orderNo }}</td>
+                    <td>
+                      <b>{{ o.projectName || '—' }}</b>
+                      <div class="sub-line">{{ o.customerName }}</div>
+                    </td>
+                    <td class="money">{{ fmtMoney(o.grossAmount ?? o.totalAmount, hideAmount) }}</td>
+                    <td class="money">{{ fmtMoney(o.receivedAmount, hideAmount) }}</td>
+                    <td class="money klein-text"><b>{{ fmtMoney(o.expectedCommission, hideAmount) }}</b></td>
+                    <td><span class="stage-pill">{{ zhLabel(o.receiptStatus || o.status) }}</span></td>
+                    <td><button class="mini-link-btn" @click="openOrderTimeline(o.id)">穿透</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 3: 提现与佣金流水 -->
+          <div v-if="homePanoTab === 'ledger'" class="pano-tab-body">
+            <div v-if="withdrawals.length" style="margin-bottom:12px;">
+              <div class="sub-head">提现申请记录（{{ withdrawals.length }}）</div>
+              <div v-for="w in withdrawals" :key="'hw-' + w.id" class="info-card">
+                <div class="ic-head">
+                  <strong class="money">{{ fmtMoney(w.requestedAmount ?? w.amount, hideAmount) }}</strong>
+                  <van-tag :type="(w.state || w.status) === 'PAID' ? 'success' : (w.state || w.status) === 'REJECTED' ? 'danger' : 'warning'">
+                    {{ zhLabel(w.state || w.status) }}
+                  </van-tag>
+                </div>
+                <div class="ic-meta">{{ w.withdrawalNo }} · {{ w.accountSnapshotMasked || w.createdAt }}</div>
+              </div>
+            </div>
+            <div class="sub-head">佣金账本流水（{{ journals.length }}）</div>
+            <van-empty v-if="!journals.length" description="暂无佣金流水" />
+            <div v-for="j in journals" :key="'hj-' + j.id" class="info-card">
+              <div class="ic-head">
+                <strong>{{ zhLabel(j.eventType || j.bizType) }}</strong>
+                <span v-if="j.amount !== undefined && j.amount !== null" :class="['money', Number(j.amount) >= 0 ? 'amt-pos' : 'amt-neg']">
+                  {{ Number(j.amount) >= 0 ? '+' : '' }}{{ fmtMoney(j.amount, hideAmount) }}
+                </span>
+              </div>
+              <div class="ic-meta">{{ j.journalNo }} · {{ j.occurredAt || j.createdAt }}</div>
+              <div class="ic-meta">{{ j.reason || j.remark }}</div>
+            </div>
+          </div>
+
+          <!-- Tab 4: 客户报备 -->
+          <div v-if="homePanoTab === 'claims'" class="pano-tab-body">
+            <van-empty v-if="!claims.length" description="暂无客户报备记录" />
+            <div v-for="cl in claims" :key="'hc-' + cl.id" class="info-card">
+              <div class="ic-head">
+                <strong>{{ cl.submittedName }}</strong>
+                <van-tag :type="cl.status === 'APPROVED' ? 'success' : cl.status === 'REJECTED' ? 'danger' : 'warning'">
+                  {{ zhLabel(cl.status) }}
+                </van-tag>
+              </div>
+              <div class="ic-meta" v-if="cl.projectName">
+                项目：<b>{{ cl.projectName }}</b>
+                <span v-if="cl.productCategory"> · {{ cl.productCategory }}</span>
+                <span v-if="cl.budgetAmount"> · 预算 <b class="klein-text">{{ fmtMoney(cl.budgetAmount, hideAmount) }}</b></span>
+              </div>
+              <div class="ic-meta">
+                <span v-if="cl.contactName">联系人：{{ cl.contactName }}{{ cl.contactTitle ? '（' + cl.contactTitle + '）' : '' }} · </span>
+                {{ cl.industry || '通用行业' }} · {{ cl.region || '—' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: 培育伙伴与收款账户 -->
+          <div v-if="homePanoTab === 'team'" class="pano-tab-body">
+            <div class="sub-head">直接培育伙伴（{{ (dash.mentees || []).length }} 人 · 一级培育服务费 {{ ((incentive?.mentorFeeRate || 0.015) * 100).toFixed(1) }}%）</div>
+            <van-empty v-if="!(dash.mentees || []).length" description="暂无直接培育伙伴" />
+            <div v-else class="table-wrap" style="margin-bottom:14px;">
+              <table class="pano-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>伙伴编码</th>
+                    <th>伙伴名称</th>
+                    <th>类型</th>
+                    <th>职级</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="m in dash.mentees" :key="m.id">
+                    <td>{{ m.id }}</td>
+                    <td class="mono">{{ m.code }}</td>
+                    <td><b>{{ m.displayName }}</b></td>
+                    <td>{{ zhLabel(m.type) }}</td>
+                    <td><span class="stage-pill">{{ zhLabel(m.rankCode) }}</span></td>
+                    <td>{{ zhLabel(m.status) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="sub-head">已绑定收款银行账户（{{ payees.length }}）</div>
+            <van-empty v-if="!payees.length" description="尚未绑定收款银行账户" />
+            <div v-for="p in payees" :key="'hp-' + p.id" class="info-card">
+              <div class="ic-head">
+                <strong>{{ p.bank || p.bankName }}</strong>
+                <van-tag :type="p.status === 'VERIFIED' ? 'success' : 'warning'">{{ zhLabel(p.status) }}</van-tag>
+              </div>
+              <div class="ic-meta">户名：{{ p.holder || p.accountName }} · 账号：{{ p.accountMasked || p.accountNoMasked }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 合伙人职级进度 -->
         <div v-if="incentive?.currentRank" class="glass-card card-pad">
           <div class="ic-head" style="margin-bottom:8px;">
             <strong style="color:#001d6c;">合伙人职级：{{ incentive.currentRank.rankName }}</strong>
@@ -190,6 +392,7 @@
           </div>
         </div>
 
+        <!-- 快捷服务 -->
         <div class="glass-card quick-box">
           <div class="section-title">快捷服务</div>
           <div class="quick-grid">
@@ -200,6 +403,7 @@
           </div>
         </div>
 
+        <!-- 消息通知 -->
         <div v-if="notifications.length" class="glass-card card-pad">
           <div class="section-title">消息通知（{{ notifications.filter((n: any) => !n.readFlag).length }} 条未读）</div>
           <div v-for="n in notifications" :key="n.id" class="info-card">
@@ -308,35 +512,59 @@
             </div>
           </div>
         </div>
-        <van-popup v-model:show="timelineOpen" position="bottom" round :style="{ maxHeight: '75vh', padding: '16px' }">
-          <div class="section-title">单笔订单佣金穿透（严格脱敏 · 不含内部成本）</div>
-          <div v-if="timelineData?.order?.items?.length" style="margin-bottom:12px;">
-            <div v-for="it in timelineData.order.items" :key="it.id" class="info-card">
-              <div class="ic-head">
-                <strong>行金额 {{ fmtMoney(it.grossAmount, hideAmount) }}</strong>
-                <van-tag type="primary">预计佣金 {{ fmtMoney(it.expectedCommission, hideAmount) }}</van-tag>
-              </div>
-              <div class="ic-meta">{{ it.calcFormulaDesc || '按确认锁定费率计算' }}</div>
-            </div>
-          </div>
-          <div class="section-title">关联不可变账本流水</div>
-          <div v-for="j in (timelineData?.journals || timelineData?.events || []).slice(0, 6)" :key="j.id || j.time" class="info-card">
-            <div class="ic-head">
-              <span>{{ j.title || zhLabel(j.eventType || j.bizType) }}</span>
-              <span class="ic-meta">{{ j.journalNo || j.time }}</span>
-            </div>
-            <div class="ic-meta">{{ j.reason || j.detail }}</div>
-          </div>
-        </van-popup>
       </section>
 
       <!-- 4. Earnings & Withdrawals -->
       <section v-if="activeTab === 'earnings'" class="stack">
+        <!-- 6 张资金余额全景卡（收益总览） -->
+        <div class="balance-six-grid">
+          <div class="bal-card bal-primary">
+            <div class="bal-label">可提现余额</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.available, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">待结算佣金</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.pending, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">提现冻结中</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.frozen, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">累计已发放</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.paid, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">退款待抵扣</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.recovery ?? 0, hideAmount) }}</div>
+          </div>
+          <div class="bal-card">
+            <div class="bal-label">累计扣减</div>
+            <div class="bal-val money">{{ fmtMoney(dash.balance?.deduction ?? 0, hideAmount) }}</div>
+          </div>
+        </div>
+
+        <!-- 收益窗口与导出对账单条 -->
+        <div class="glass-card window-strip">
+          <div class="ws-item">
+            <span class="ws-k">提现开放窗口</span>
+            <b class="klein-text">每月 {{ dash.window?.windowStartDay || 5 }}–{{ dash.window?.windowEndDay || 10 }} 日</b>
+            <span class="ws-pill" :class="dash.window?.isOpenNow ? 'pill-open' : 'pill-wait'">
+              {{ dash.window?.isOpenNow ? '当前开放中' : '下次开放 ' + (dash.window?.nextWindowStart || '') }}
+            </span>
+          </div>
+          <div class="ws-stats">
+            <span>待回款预计佣金：<b class="money klein-text">{{ fmtMoney(dash.awaitingReceiptCommission, hideAmount) }}</b></span>
+            <button class="outline-pill-btn" @click="hideAmount = !hideAmount">{{ hideAmount ? '显示金额' : '隐藏金额' }}</button>
+            <button class="outline-pill-btn" @click="exportCsv">导出对账单</button>
+          </div>
+        </div>
+
         <div class="glass-card card-pad">
           <div class="section-title">申请提现（线下银行转账）</div>
           <div class="ic-meta" style="margin-bottom:10px;">
-            可提现：<b class="money klein-text">{{ fmtMoney(dash.balance?.available, hideAmount) }}</b>
-            ｜ 最低提现：{{ fmtMoney(dash.window?.minAmount) }}
+            当前可提现：<b class="money klein-text">{{ fmtMoney(dash.balance?.available, hideAmount) }}</b>
+            ｜ 最低提现门槛：{{ fmtMoney(dash.window?.minAmount ?? 100) }}
           </div>
           <van-form @submit="submitWithdrawal">
             <van-field v-model="wdrForm.amount" type="number" label="提现金额" placeholder="请输入提现金额" required />
@@ -354,33 +582,83 @@
           </van-form>
         </div>
 
+        <!-- 收益与流水全景标签页 -->
         <div class="glass-card card-pad">
-          <div class="section-title">提现历史</div>
-          <van-empty v-if="!withdrawals.length" description="暂无提现记录" />
-          <div v-for="w in withdrawals" :key="w.id" class="info-card">
-            <div class="ic-head">
-              <strong class="money">{{ fmtMoney(w.requestedAmount ?? w.amount, hideAmount) }}</strong>
-              <van-tag
-                :type="(w.state || w.status) === 'PAID' ? 'success' : (w.state || w.status) === 'REJECTED' ? 'danger' : 'warning'"
-              >
-                {{ zhLabel(w.state || w.status) }}
-              </van-tag>
-            </div>
-            <div class="ic-meta">{{ w.withdrawalNo }} · {{ w.accountSnapshotMasked || w.createdAt }}</div>
-            <div v-if="(w.state || w.status) === 'REQUESTED' || (w.state || w.status) === 'PENDING_REVIEW'" style="margin-top:8px;">
-              <van-button size="mini" plain type="danger" @click="cancelWithdrawal(w.id)">撤回申请</van-button>
+          <div class="pano-tabs">
+            <button :class="['ptab-btn', { active: earnPanoTab === 'journals' }]" @click="earnPanoTab = 'journals'">
+              佣金账本流水 ({{ journals.length }})
+            </button>
+            <button :class="['ptab-btn', { active: earnPanoTab === 'withdrawals' }]" @click="earnPanoTab = 'withdrawals'">
+              提现记录 ({{ withdrawals.length }})
+            </button>
+            <button :class="['ptab-btn', { active: earnPanoTab === 'orders' }]" @click="earnPanoTab = 'orders'">
+              关联订单收益 ({{ orders.length }})
+            </button>
+          </div>
+
+          <div v-if="earnPanoTab === 'journals'" class="pano-tab-body">
+            <van-empty v-if="!journals.length" description="暂无佣金账本流水" />
+            <div v-for="j in journals" :key="j.id" class="info-card">
+              <div class="ic-head">
+                <strong>{{ zhLabel(j.eventType || j.bizType) }}</strong>
+                <span v-if="j.amount !== undefined && j.amount !== null" :class="['money', Number(j.amount) >= 0 ? 'amt-pos' : 'amt-neg']">
+                  {{ Number(j.amount) >= 0 ? '+' : '' }}{{ fmtMoney(j.amount, hideAmount) }}
+                </span>
+              </div>
+              <div class="ic-meta">{{ j.journalNo }} · {{ j.occurredAt || j.createdAt }}</div>
+              <div class="ic-meta">{{ j.reason || j.remark }}</div>
             </div>
           </div>
-        </div>
 
-        <div class="glass-card card-pad">
-          <div class="section-title">佣金账本流水</div>
-          <div v-for="j in journals" :key="j.id" class="info-card">
-            <div class="ic-head">
-              <span>{{ zhLabel(j.eventType || j.bizType) }}</span>
-              <span class="ic-meta">{{ j.occurredAt || j.createdAt }}</span>
+          <div v-if="earnPanoTab === 'withdrawals'" class="pano-tab-body">
+            <van-empty v-if="!withdrawals.length" description="暂无提现记录" />
+            <div v-for="w in withdrawals" :key="w.id" class="info-card">
+              <div class="ic-head">
+                <strong class="money">{{ fmtMoney(w.requestedAmount ?? w.amount, hideAmount) }}</strong>
+                <van-tag
+                  :type="(w.state || w.status) === 'PAID' ? 'success' : (w.state || w.status) === 'REJECTED' ? 'danger' : 'warning'"
+                >
+                  {{ zhLabel(w.state || w.status) }}
+                </van-tag>
+              </div>
+              <div class="ic-meta">{{ w.withdrawalNo }} · {{ w.accountSnapshotMasked || w.createdAt }}</div>
+              <div v-if="(w.state || w.status) === 'REQUESTED' || (w.state || w.status) === 'PENDING_REVIEW'" style="margin-top:8px;">
+                <van-button size="mini" plain type="danger" @click="cancelWithdrawal(w.id)">撤回申请</van-button>
+              </div>
             </div>
-            <div class="ic-meta">{{ j.journalNo }} · {{ j.reason || j.remark }}</div>
+          </div>
+
+          <div v-if="earnPanoTab === 'orders'" class="pano-tab-body">
+            <van-empty v-if="!orders.length" description="暂无关联订单收益" />
+            <div v-else class="table-wrap">
+              <table class="pano-table">
+                <thead>
+                  <tr>
+                    <th>订单号</th>
+                    <th>项目 / 客户</th>
+                    <th>合同额</th>
+                    <th>已回款</th>
+                    <th>预计佣金</th>
+                    <th>状态</th>
+                    <th>明细</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="o in orders" :key="'eo-' + o.id">
+                    <td class="mono">{{ o.orderNo }}</td>
+                    <td>
+                      <b>{{ o.projectName || '—' }}</b>
+                      <div class="sub-line">{{ o.customerName }}</div>
+                    </td>
+                    <td class="money">{{ fmtMoney(o.grossAmount ?? o.totalAmount, hideAmount) }}</td>
+                    <td class="money">{{ fmtMoney(o.receivedAmount, hideAmount) }}</td>
+                    <td class="money klein-text"><b>{{ fmtMoney(o.expectedCommission, hideAmount) }}</b></td>
+                    <td><span class="stage-pill">{{ zhLabel(o.receiptStatus || o.status) }}</span></td>
+                    <td><button class="mini-link-btn" @click="openOrderTimeline(o.id)">穿透</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -436,6 +714,28 @@
           </div>
         </div>
       </section>
+
+      <!-- Shared Order Commission Timeline Popup -->
+      <van-popup v-model:show="timelineOpen" position="bottom" round :style="{ maxHeight: '75vh', padding: '16px' }">
+        <div class="section-title">单笔订单佣金穿透（严格脱敏 · 不含内部成本）</div>
+        <div v-if="timelineData?.order?.items?.length" style="margin-bottom:12px;">
+          <div v-for="it in timelineData.order.items" :key="it.id" class="info-card">
+            <div class="ic-head">
+              <strong>行金额 {{ fmtMoney(it.grossAmount, hideAmount) }}</strong>
+              <van-tag type="primary">预计佣金 {{ fmtMoney(it.expectedCommission, hideAmount) }}</van-tag>
+            </div>
+            <div class="ic-meta">{{ it.calcFormulaDesc || '按确认锁定费率计算' }}</div>
+          </div>
+        </div>
+        <div class="section-title">关联不可变账本流水</div>
+        <div v-for="j in (timelineData?.journals || timelineData?.events || []).slice(0, 6)" :key="j.id || j.time" class="info-card">
+          <div class="ic-head">
+            <span>{{ j.title || zhLabel(j.eventType || j.bizType) }}</span>
+            <span class="ic-meta">{{ j.journalNo || j.time }}</span>
+          </div>
+          <div class="ic-meta">{{ j.reason || j.detail }}</div>
+        </div>
+      </van-popup>
     </main>
 
     <!-- Mobile Bottom Tabbar -->
@@ -468,6 +768,8 @@ const loginForm = ref({ username: savedPartnerUser, password: '' })
 const rememberAccount = ref(true)
 const showPassword = ref(false)
 const activeTab = ref('home')
+const homePanoTab = ref<'customers' | 'orders' | 'ledger' | 'claims' | 'team'>('customers')
+const earnPanoTab = ref<'journals' | 'withdrawals' | 'orders'>('journals')
 
 function onForgotPassword() {
   showToast('请联系渠道运营管理员重置密码（技术支持 QQ: 26881858）')
@@ -577,15 +879,37 @@ async function loadAll() {
     dash.value = (await api.get('/partner/dashboard') as any).data
     incentive.value = (await api.get('/partner/incentives') as any).data
     try { notifications.value = (await api.get('/partner/notifications') as any).data || [] } catch {}
-    if (activeTab.value === 'customers') {
+    if (activeTab.value === 'home') {
+      const [cRes, clRes, oRes, wRes, jRes, pRes] = await Promise.allSettled([
+        api.get('/partner/customers'),
+        api.get('/partner/claims'),
+        api.get('/partner/orders'),
+        api.get('/partner/withdrawals'),
+        api.get('/partner/commissions'),
+        api.get('/partner/payees')
+      ])
+      if (cRes.status === 'fulfilled') customers.value = (cRes.value as any).data || []
+      if (clRes.status === 'fulfilled') claims.value = (clRes.value as any).data || []
+      if (oRes.status === 'fulfilled') orders.value = (oRes.value as any).data || []
+      if (wRes.status === 'fulfilled') withdrawals.value = (wRes.value as any).data || []
+      if (jRes.status === 'fulfilled') journals.value = (jRes.value as any).data || []
+      if (pRes.status === 'fulfilled') payees.value = (pRes.value as any).data || []
+    } else if (activeTab.value === 'customers') {
       customers.value = (await api.get('/partner/customers') as any).data
       claims.value = (await api.get('/partner/claims') as any).data
     } else if (activeTab.value === 'orders') {
       orders.value = (await api.get('/partner/orders') as any).data
     } else if (activeTab.value === 'earnings') {
-      withdrawals.value = (await api.get('/partner/withdrawals') as any).data
-      journals.value = (await api.get('/partner/commissions') as any).data
-      payees.value = (await api.get('/partner/payees') as any).data
+      const [wRes, jRes, pRes, oRes] = await Promise.allSettled([
+        api.get('/partner/withdrawals'),
+        api.get('/partner/commissions'),
+        api.get('/partner/payees'),
+        api.get('/partner/orders')
+      ])
+      if (wRes.status === 'fulfilled') withdrawals.value = (wRes.value as any).data || []
+      if (jRes.status === 'fulfilled') journals.value = (jRes.value as any).data || []
+      if (pRes.status === 'fulfilled') payees.value = (pRes.value as any).data || []
+      if (oRes.status === 'fulfilled') orders.value = (oRes.value as any).data || []
       if (!wdrForm.value.payeeId && verifiedPayees.value.length) {
         wdrForm.value.payeeId = verifiedPayees.value[0].id
       }
@@ -1238,6 +1562,272 @@ onMounted(() => {
 }
 .mobile-tabbar { display: none; }
 
+/* Panoramic Partner Profile Card */
+.pano-profile-card {
+  padding: 20px 22px;
+  background: linear-gradient(135deg, rgba(240, 246, 255, 0.92), rgba(255, 255, 255, 0.92));
+  border: 1px solid rgba(0, 47, 167, 0.14);
+}
+.pano-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pano-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pano-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: #001d6c;
+  letter-spacing: 0.01em;
+}
+.pano-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-id {
+  background: rgba(0, 47, 167, 0.08);
+  color: #002fa7;
+  border: 1px solid rgba(0, 47, 167, 0.16);
+}
+.badge-rank {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+}
+.badge-ok {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+.badge-warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+.pano-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.outline-pill-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 47, 167, 0.35);
+  background: rgba(255, 255, 255, 0.85);
+  color: #002fa7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.outline-pill-btn:hover {
+  background: #002fa7;
+  color: #fff;
+}
+.pano-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  font-size: 13px;
+  color: #1e293b;
+}
+.pm-item {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.pm-k {
+  color: #64748b;
+  flex-shrink: 0;
+}
+.text-danger { color: #dc2626; }
+
+/* 6-Card Commission Balance Grid */
+.balance-six-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.bal-card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 47, 167, 0.12);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.bal-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 47, 167, 0.08);
+}
+.bal-card.bal-primary {
+  background: linear-gradient(135deg, #002fa7 0%, #1d4ed8 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 47, 167, 0.24);
+}
+.bal-label {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.bal-primary .bal-label {
+  color: rgba(219, 234, 254, 0.92);
+}
+.bal-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+.bal-primary .bal-val {
+  color: #ffffff;
+}
+
+/* Window & Summary Strip */
+.window-strip {
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.ws-item, .ws-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ws-k { color: #64748b; }
+.ws-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pill-open {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+.pill-wait {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+/* Panoramic Detail Tabs & Tables */
+.pano-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid rgba(0, 47, 167, 0.12);
+  margin-bottom: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pano-tabs::-webkit-scrollbar { display: none; }
+.ptab-btn {
+  padding: 9px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.ptab-btn:hover { color: #002fa7; }
+.ptab-btn.active {
+  color: #002fa7;
+  border-bottom-color: #002fa7;
+}
+.pano-tab-body { min-height: 90px; }
+.table-wrap { overflow-x: auto; }
+.pano-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pano-table th {
+  text-align: left;
+  padding: 10px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  background: rgba(241, 245, 249, 0.72);
+  border-bottom: 1px solid rgba(0, 47, 167, 0.08);
+  white-space: nowrap;
+}
+.pano-table td {
+  padding: 11px 10px;
+  color: #1e293b;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  vertical-align: middle;
+}
+.pano-table tbody tr:hover {
+  background: rgba(0, 47, 167, 0.025);
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #475569;
+}
+.sub-line {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.stage-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #002fa7;
+  background: rgba(0, 47, 167, 0.06);
+  border: 1px solid rgba(0, 47, 167, 0.25);
+  white-space: nowrap;
+}
+.mini-link-btn {
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 47, 167, 0.3);
+  background: #fff;
+  color: #002fa7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mini-link-btn:hover {
+  background: #002fa7;
+  color: #fff;
+}
+.sub-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 8px;
+}
+.amt-pos {
+  color: #059669;
+  font-weight: 700;
+}
+.amt-neg {
+  color: #dc2626;
+  font-weight: 700;
+}
+
 @media (max-width: 767px) {
   .portal-shell { padding: 10px 10px 72px; }
   .pc-sidebar { display: none; }
@@ -1252,6 +1842,9 @@ onMounted(() => {
   .mini-logo { height: 30px; width: auto; object-fit: contain; }
   .mini-title { font-weight: 800; font-size: 14px; color: #002fa7; }
   .mini-sub { font-size: 11px; color: #64748b; }
+  .pano-meta-grid { grid-template-columns: 1fr; }
+  .balance-six-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bal-val { font-size: 18px; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .quick-grid { grid-template-columns: repeat(2, 1fr); }
   .mobile-tabbar {

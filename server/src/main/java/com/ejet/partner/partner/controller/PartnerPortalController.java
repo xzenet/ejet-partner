@@ -80,7 +80,40 @@ public class PartnerPortalController {
                 .add(bal.getFrozen()).add(bal.getPaid()).add(bal.getDeduction()));
         BigDecimal awaitingReceipt = MoneyUtils.scale2(totalExpected.subtract(earnedSoFar).max(BigDecimal.ZERO));
 
+        com.ejet.partner.partner.entity.Partner me = partnerService.getById(partnerId);
+        String referrerName = "无（直属公司）";
+        if (me != null && me.getReferrerPartnerId() != null) {
+            com.ejet.partner.partner.entity.Partner ref = partnerService.getById(me.getReferrerPartnerId());
+            if (ref != null) {
+                referrerName = ref.getDisplayName() + " (" + ref.getCode() + ")";
+            }
+        }
+        Map<String, Object> profile = new LinkedHashMap<>();
+        if (me != null) {
+            profile.put("id", me.getId());
+            profile.put("code", me.getCode());
+            profile.put("displayName", me.getDisplayName());
+            profile.put("type", me.getType());
+            profile.put("status", me.getStatus());
+            profile.put("riskFrozen", Boolean.TRUE.equals(me.getRiskFrozen()));
+            profile.put("rankCode", me.getRankCode());
+            profile.put("referrerPartnerId", me.getReferrerPartnerId());
+            profile.put("referrerName", referrerName);
+        }
+        List<Map<String, Object>> mentees = partnerService.listDirectMentees(partnerId).stream().map(m -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", m.getId());
+            item.put("code", m.getCode());
+            item.put("displayName", m.getDisplayName());
+            item.put("type", m.getType());
+            item.put("rankCode", m.getRankCode());
+            item.put("status", m.getStatus());
+            return item;
+        }).toList();
+
         Map<String, Object> data = new LinkedHashMap<>();
+        data.put("profile", profile);
+        data.put("mentees", mentees);
         data.put("balance", bal);
         data.put("awaitingReceiptCommission", awaitingReceipt);
         data.put("totalSalesAmount", totalSales);
