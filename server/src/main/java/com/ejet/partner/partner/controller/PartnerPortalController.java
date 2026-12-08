@@ -52,7 +52,9 @@ public class PartnerPortalController {
     private final NotificationMapper notificationMapper;
 
     public record ClaimReq(String submittedName, String identityCode, String industry, String region,
-                           String contactName, String contactPhone, String demandNote) {}
+                           String contactName, String contactTitle, String contactPhone,
+                           String projectName, String productCategory, BigDecimal budgetAmount,
+                           String expectedSignDate, String demandNote) {}
     public record RenewReq(Integer extendDays, String reason) {}
     public record PayeeReq(String holder, String account, String bank) {}
     public record WithdrawalReq(BigDecimal amount, Long payeeId, String idempotencyKey) {}
@@ -94,7 +96,9 @@ public class PartnerPortalController {
     public R<Map<String, Object>> submitClaim(@RequestBody ClaimReq req) {
         Long partnerId = SecurityUtils.requirePartnerId();
         return R.ok(customerService.submitClaim(partnerId, req.submittedName(), req.identityCode(),
-                req.industry(), req.region(), req.contactName(), req.contactPhone(), req.demandNote()));
+                req.industry(), req.region(), req.contactName(), req.contactTitle(), req.contactPhone(),
+                req.projectName(), req.productCategory(), req.budgetAmount(), req.expectedSignDate(),
+                req.demandNote()));
     }
 
     @GetMapping("/claims")

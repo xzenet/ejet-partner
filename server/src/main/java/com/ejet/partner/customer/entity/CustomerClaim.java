@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.Version;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -20,8 +21,13 @@ public class CustomerClaim {
     private String industry;
     private String region;
     private String contactName;
+    private String contactTitle;
     private String contactPhoneEncrypted;
     private String contactPhoneHmac;
+    private String projectName;
+    private String productCategory;
+    private BigDecimal budgetAmount;
+    private String expectedSignDate;
     private String demandNote;
     private String matchKeyHash;
     private Long matchedCustomerId;

@@ -273,8 +273,28 @@
             <el-table-column label="报备伙伴ID" width="100">
               <template #default="{ row }">{{ row.applicantPartnerId ?? row.partnerId ?? '—' }}</template>
             </el-table-column>
-            <el-table-column prop="submittedName" label="客户单位名称" />
-            <el-table-column prop="region" label="地区" width="100" />
+            <el-table-column prop="submittedName" label="客户单位名称" min-width="180" />
+            <el-table-column label="项目名称 / 类别" min-width="190">
+              <template #default="{ row }">
+                <div style="font-weight:600;color:#0f172a;">{{ row.projectName || '—' }}</div>
+                <div style="font-size:12px;color:#64748b;">
+                  {{ row.productCategory || '未分类' }} · {{ row.region || '—' }}
+                  <span v-if="row.expectedSignDate"> · 预计 {{ row.expectedSignDate }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="联系人" width="135">
+              <template #default="{ row }">
+                <div>{{ row.contactName || '—' }}</div>
+                <div v-if="row.contactTitle" style="font-size:12px;color:#64748b;">{{ row.contactTitle }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column label="预算金额" align="right" width="120">
+              <template #default="{ row }">
+                <span v-if="row.budgetAmount" class="money text-klein">{{ fmtMoney(row.budgetAmount) }}</span>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
                 <el-tag
@@ -884,11 +904,17 @@
 
           <el-tab-pane :label="`客户报备 (${partnerDetail.claims?.length || 0})`" name="claims">
             <el-table :data="partnerDetail.claims || []" size="small" empty-text="暂无报备记录">
-              <el-table-column prop="id" label="ID" width="65" />
-              <el-table-column prop="submittedName" label="报备客户名称" min-width="180" />
-              <el-table-column prop="industry" label="行业" width="100" />
-              <el-table-column prop="region" label="地区" width="90" />
-              <el-table-column label="状态" width="115">
+              <el-table-column prop="id" label="ID" width="60" />
+              <el-table-column prop="submittedName" label="报备客户名称" min-width="150" />
+              <el-table-column prop="projectName" label="项目名称" min-width="140" />
+              <el-table-column prop="contactName" label="联系人" width="85" />
+              <el-table-column label="预算" align="right" width="100">
+                <template #default="{ row }">
+                  <span v-if="row.budgetAmount" class="money">{{ fmtMoney(row.budgetAmount) }}</span>
+                  <span v-else>—</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="状态" width="105">
                 <template #default="{ row }">
                   <el-tag size="small" :title="zhTip(row.status)">{{ zhLabel(row.status) }}</el-tag>
                 </template>

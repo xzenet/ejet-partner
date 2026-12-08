@@ -15,7 +15,23 @@ const state = {
     { id: 202, customerCode: 'CUST-DEMO-A2', legalName: '[DEMO] 星辰数字政务中心', industry: '政企服务', region: '杭州市', status: 'OPP_PROTECTED' }
   ],
   claims: [
-    { id: 101, submittedName: '上海智联工业装备有限公司', industry: '智能制造', region: '上海市', status: 'PENDING', createdAt: '2026-12-07 10:15:00' }
+    {
+      id: 101,
+      submittedName: '上海智联工业装备有限公司',
+      identityCode: '91310115MA1K388X2P',
+      industry: '智能制造',
+      region: '上海市',
+      contactName: '王建国',
+      contactTitle: '信息中心主任',
+      contactPhone: '138****6621',
+      projectName: '智能产线信创终端与 MES 升级项目',
+      productCategory: '系统集成',
+      budgetAmount: 650000,
+      expectedSignDate: '2027-02',
+      demandNote: '计划采购 80 台信创终端及一套产线协同软件',
+      status: 'PENDING',
+      createdAt: '2026-12-07 10:15:00'
+    }
   ],
   orders: [
     { id: 301, orderNo: 'ORD-20261201-001', projectName: '华东智造 AI 算力扩容项目', customerName: '[DEMO] 华东智造科技有限公司', totalAmount: 360000, receivedAmount: 240000, expectedCommission: 36000, status: 'CONFIRMED' }
@@ -89,9 +105,25 @@ export async function partnerDemoAdapter(config: InternalAxiosRequestConfig): Pr
   if (method === 'get' && path === '/partner/customers') return ok(config, state.customers)
   if (method === 'get' && path === '/partner/claims') return ok(config, state.claims)
   if (method === 'post' && path === '/partner/claims') {
-    const item = { id: Date.now(), submittedName: body.submittedName, industry: body.industry || '通用行业', region: body.region || '—', status: 'PENDING', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ') }
+    const item = {
+      id: Date.now(),
+      submittedName: body.submittedName,
+      identityCode: body.identityCode || '',
+      industry: body.industry || '通用行业',
+      region: body.region || '—',
+      contactName: body.contactName || '',
+      contactTitle: body.contactTitle || '',
+      contactPhone: body.contactPhone ? body.contactPhone.replace(/^(\d{3})\d{4}(\d+)/, '$1****$2') : '',
+      projectName: body.projectName || '',
+      productCategory: body.productCategory || '',
+      budgetAmount: body.budgetAmount ? Number(body.budgetAmount) : null,
+      expectedSignDate: body.expectedSignDate || '',
+      demandNote: body.demandNote || '',
+      status: 'PENDING',
+      createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ')
+    }
     state.claims.unshift(item)
-    return ok(config, { claim: item, duplicateWarning: false })
+    return ok(config, { claim: item, notice: '报备已提交，等待管理员审核', duplicateWarning: false })
   }
 
   if (method === 'get' && path === '/partner/orders') return ok(config, state.orders)

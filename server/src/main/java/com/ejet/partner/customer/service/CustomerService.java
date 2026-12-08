@@ -40,6 +40,17 @@ public class CustomerService {
     public Map<String, Object> submitClaim(Long partnerId, String submittedName, String identityCode,
                                            String industry, String region, String contactName,
                                            String contactPhone, String demandNote) {
+        return submitClaim(partnerId, submittedName, identityCode, industry, region,
+                contactName, null, contactPhone, null, null, null, null, demandNote);
+    }
+
+    @Transactional
+    public Map<String, Object> submitClaim(Long partnerId, String submittedName, String identityCode,
+                                           String industry, String region, String contactName,
+                                           String contactTitle, String contactPhone,
+                                           String projectName, String productCategory,
+                                           java.math.BigDecimal budgetAmount, String expectedSignDate,
+                                           String demandNote) {
         if (submittedName == null || submittedName.isBlank()) {
             throw BizException.badRequest("客户单位名称不能为空");
         }
@@ -47,7 +58,7 @@ public class CustomerService {
         Partner partner = partnerMapper.selectById(partnerId);
         if (partner != null) {
             PartnerRankConfig rank = rankConfigMapper.selectById(
-                    partner.getRankCode() == null ? "BRONZE" : partner.getRankCode());
+                    partner.getRankCode() == null ? "NORMAL" : partner.getRankCode());
             if (rank != null && rank.getMaxActiveClaims() != null) {
                 Long activeCount = currentAssignMapper.selectCount(
                         new LambdaQueryWrapper<CustomerAssignmentCurrent>().eq(CustomerAssignmentCurrent::getPartnerId, partnerId));
@@ -73,10 +84,15 @@ public class CustomerService {
         claim.setIndustry(industry);
         claim.setRegion(region);
         claim.setContactName(contactName);
+        claim.setContactTitle(contactTitle);
         if (contactPhone != null && !contactPhone.isBlank()) {
             claim.setContactPhoneEncrypted(cryptoService.encrypt(contactPhone.trim()));
             claim.setContactPhoneHmac(phoneHmac);
         }
+        claim.setProjectName(projectName);
+        claim.setProductCategory(productCategory);
+        claim.setBudgetAmount(budgetAmount);
+        claim.setExpectedSignDate(expectedSignDate);
         claim.setDemandNote(demandNote);
         claim.setMatchKeyHash(nameHmac);
         if (matched != null) {

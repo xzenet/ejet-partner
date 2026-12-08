@@ -14,8 +14,40 @@ const state = {
     { id: 2, userId: 11, username: 'partner_b', code: 'PRT-DEMO-B', displayName: '[DEMO] 李思齐', type: 'ENTERPRISE', rankCode: 'SILVER', riskFrozen: false, referrerPartnerId: 1, status: 'ACTIVE', createdAt: '2026-10-15 14:30:00' }
   ],
   claims: [
-    { id: 101, partnerId: 1, applicantPartnerId: 1, submittedName: '上海智联工业装备有限公司', industry: '智能制造', region: '上海市', status: 'PENDING', createdAt: '2026-12-07 10:15:00' },
-    { id: 102, partnerId: 2, applicantPartnerId: 2, submittedName: '深圳前海云算科技有限公司', industry: '算力中心', region: '深圳市', status: 'APPROVED', createdAt: '2026-12-06 14:20:00' }
+    {
+      id: 101,
+      partnerId: 1,
+      applicantPartnerId: 1,
+      submittedName: '上海智联工业装备有限公司',
+      industry: '智能制造',
+      region: '上海市',
+      contactName: '王建国',
+      contactTitle: '信息中心主任',
+      projectName: '智能产线信创终端与 MES 升级项目',
+      productCategory: '系统集成',
+      budgetAmount: 650000,
+      expectedSignDate: '2027-02',
+      demandNote: '计划采购 80 台信创终端及一套产线协同软件',
+      status: 'PENDING',
+      createdAt: '2026-12-07 10:15:00'
+    },
+    {
+      id: 102,
+      partnerId: 2,
+      applicantPartnerId: 2,
+      submittedName: '深圳前海云算科技有限公司',
+      industry: '算力中心',
+      region: '深圳市',
+      contactName: '陈海燕',
+      contactTitle: '采购总监',
+      projectName: 'AI 算力集群一期扩容项目',
+      productCategory: '服务器',
+      budgetAmount: 1800000,
+      expectedSignDate: '2027-01',
+      demandNote: '需要 10 台 8 卡 GPU 算力服务器及机房部署',
+      status: 'APPROVED',
+      createdAt: '2026-12-06 14:20:00'
+    }
   ],
   customers: [
     { id: 201, customerCode: 'CUST-DEMO-A1', legalName: '[DEMO] 华东智造科技有限公司', industry: '制造业', region: '上海市', partnerId: 1, protectionStage: 'DEAL_BOUND', status: 'ACTIVE' },

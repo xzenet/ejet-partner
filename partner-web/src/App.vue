@@ -204,14 +204,32 @@
       <!-- 2. Customers & Claims -->
       <section v-if="activeTab === 'customers'" class="stack">
         <div class="glass-card card-pad">
-          <div class="section-title">提交客户报备（严密隐私保护）</div>
+          <div class="section-title">提交客户报备（严密隐私保护 · 手机号与单位名称加密防撞单）</div>
           <van-form @submit="submitClaim">
-            <van-field v-model="claimForm.submittedName" label="单位名称" placeholder="请输入客户企业全称" required />
-            <van-field v-model="claimForm.industry" label="所属行业" placeholder="如：智能制造/政企" />
+            <van-field v-model="claimForm.submittedName" label="单位名称" placeholder="请输入客户企业/单位全称" required />
+            <van-field v-model="claimForm.identityCode" label="信用代码" placeholder="统一社会信用代码（选填，用于精准查重）" />
+            <van-field v-model="claimForm.projectName" label="项目名称" placeholder="如：智慧园区二期服务器扩容项目" required />
+            <div class="payee-select">
+              <span class="ps-label">产品类别</span>
+              <select v-model="claimForm.productCategory" class="native-select">
+                <option value="电脑硬件">电脑硬件</option>
+                <option value="服务器">服务器</option>
+                <option value="软件">软件</option>
+                <option value="系统集成">系统集成</option>
+                <option value="广告">广告</option>
+                <option value="其他定制方案">其他定制方案</option>
+              </select>
+            </div>
+            <van-field v-model="claimForm.budgetAmount" type="number" label="预算金额(元)" placeholder="预计项目采购预算，如 500000" />
+            <van-field v-model="claimForm.expectedSignDate" label="预计签约" placeholder="如：2027-03" />
+            <van-field v-model="claimForm.contactName" label="联系人" placeholder="请输入报备单位对接人姓名" required />
+            <van-field v-model="claimForm.contactTitle" label="联系人职务" placeholder="如：信息中心主任 / 采购经理" />
+            <van-field v-model="claimForm.contactPhone" type="tel" label="联系电话" placeholder="请输入联系人手机号或座机（加密存储）" required />
+            <van-field v-model="claimForm.industry" label="所属行业" placeholder="如：智能制造 / 政企 / 教育 / 医疗" />
             <van-field v-model="claimForm.region" label="所在省市" placeholder="如：上海市" />
-            <van-field v-model="claimForm.demandNote" label="需求备注" placeholder="简述采购产品或解决方案需求" />
+            <van-field v-model="claimForm.demandNote" type="textarea" rows="2" autosize label="需求备注" placeholder="简述采购产品清单、竞争情况或需要公司支持的事项" />
             <div style="margin-top: 12px;">
-              <van-button round block type="primary" native-type="submit">提交客户报备</van-button>
+              <van-button round block type="primary" native-type="submit" title="提交完整客户与商机报备，审核通过即享保护期">提交客户报备</van-button>
             </div>
           </van-form>
         </div>
@@ -232,12 +250,23 @@
           <div class="section-title">报备进度记录</div>
           <div v-for="cl in claims" :key="cl.id" class="info-card">
             <div class="ic-head">
-              <span>{{ cl.submittedName }}</span>
+              <strong>{{ cl.submittedName }}</strong>
               <van-tag :type="cl.status === 'APPROVED' ? 'success' : cl.status === 'REJECTED' ? 'danger' : 'warning'" :title="zhTip(cl.status)">
                 {{ zhLabel(cl.status) }}
               </van-tag>
             </div>
-            <div class="ic-meta">{{ cl.region || '' }} {{ cl.reason ? '· ' + cl.reason : '' }}</div>
+            <div class="ic-meta" v-if="cl.projectName">
+              项目：<b>{{ cl.projectName }}</b>
+              <span v-if="cl.productCategory"> · {{ cl.productCategory }}</span>
+              <span v-if="cl.budgetAmount"> · 预算 <b class="klein-text">{{ fmtMoney(cl.budgetAmount, hideAmount) }}</b></span>
+              <span v-if="cl.expectedSignDate"> · 预计签约 {{ cl.expectedSignDate }}</span>
+            </div>
+            <div class="ic-meta">
+              <span v-if="cl.contactName">联系人：{{ cl.contactName }}{{ cl.contactTitle ? '（' + cl.contactTitle + '）' : '' }} · </span>
+              {{ cl.industry || '通用行业' }} · {{ cl.region || '—' }}
+              <span v-if="cl.reason"> · 审批意见：{{ cl.reason }}</span>
+            </div>
+            <div class="ic-meta" v-if="cl.demandNote">需求备注：{{ cl.demandNote }}</div>
           </div>
         </div>
       </section>
@@ -436,7 +465,20 @@ const products = ref<any[]>([])
 const payees = ref<any[]>([])
 const verifiedPayees = computed(() => payees.value.filter((p) => p.status === 'VERIFIED'))
 
-const claimForm = ref({ submittedName: '', industry: '', region: '', demandNote: '' })
+const claimForm = ref({
+  submittedName: '',
+  identityCode: '',
+  projectName: '',
+  productCategory: '系统集成',
+  budgetAmount: '',
+  expectedSignDate: '',
+  contactName: '',
+  contactTitle: '',
+  contactPhone: '',
+  industry: '',
+  region: '',
+  demandNote: ''
+})
 const wdrForm = ref({ amount: '', payeeId: undefined as any })
 const timelineOpen = ref(false)
 const timelineData = ref<any>(null)
@@ -519,9 +561,26 @@ async function loadAll() {
 
 async function submitClaim() {
   try {
-    const res: any = await api.post('/partner/claims', claimForm.value)
+    const payload = {
+      ...claimForm.value,
+      budgetAmount: claimForm.value.budgetAmount ? Number(claimForm.value.budgetAmount) : null
+    }
+    const res: any = await api.post('/partner/claims', payload)
     showSuccessToast(res.data?.notice || '报备已提交')
-    claimForm.value = { submittedName: '', industry: '', region: '', demandNote: '' }
+    claimForm.value = {
+      submittedName: '',
+      identityCode: '',
+      projectName: '',
+      productCategory: '系统集成',
+      budgetAmount: '',
+      expectedSignDate: '',
+      contactName: '',
+      contactTitle: '',
+      contactPhone: '',
+      industry: '',
+      region: '',
+      demandNote: ''
+    }
     await loadAll()
   } catch (e: any) { showFailToast(e.message) }
 }
