@@ -38,15 +38,22 @@ public class PartnerService {
 
     @Transactional
     public Partner createPartner(String username, String password, String displayName, String code, String type) {
+        return createPartner(username, password, displayName, code, type, "BRONZE", false, "ACTIVE", null);
+    }
+
+    @Transactional
+    public Partner createPartner(String username, String password, String displayName, String code, String type,
+                                 String rankCode, Boolean riskFrozen, String status, Long referrerPartnerId) {
         if (password == null || password.length() < 8) {
             throw BizException.badRequest("初始密码长度不能少于 8 位");
         }
         Long actorId = SecurityUtils.currentUserId();
+        String finalStatus = (status == null || status.isBlank()) ? "ACTIVE" : status.trim();
         SysUser user = new SysUser();
         user.setUsername(username);
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setDisplayName(displayName);
-        user.setStatus("ACTIVE");
+        user.setStatus("ACTIVE".equals(finalStatus) ? "ACTIVE" : "DISABLED");
         user.setFailedLoginAttempts(0);
         user.setCreatedBy(actorId);
         userMapper.insert(user);
@@ -58,9 +65,14 @@ public class PartnerService {
         p.setUserId(user.getId());
         p.setCode(code);
         p.setDisplayName(displayName);
-        p.setType(type == null ? "INDIVIDUAL" : type);
-        p.setStatus("ACTIVE");
-        p.setRiskFrozen(false);
+        p.setType(type == null || type.isBlank() ? "INDIVIDUAL" : type.trim());
+        p.setRankCode(rankCode == null || rankCode.isBlank() ? "BRONZE" : rankCode.trim());
+        p.setStatus(finalStatus);
+        p.setRiskFrozen(Boolean.TRUE.equals(riskFrozen));
+        if (referrerPartnerId != null && referrerPartnerId > 0) {
+            p.setReferrerPartnerId(referrerPartnerId);
+            p.setMentorValidUntil(LocalDateTime.now(ZoneOffset.UTC).plusMonths(12));
+        }
         p.setApprovedAt(LocalDateTime.now(ZoneOffset.UTC));
         p.setCreatedBy(actorId);
         partnerMapper.insert(p);
@@ -77,7 +89,7 @@ public class PartnerService {
         balanceMapper.insert(bal);
 
         auditService.record("PARTNER_CREATE", "partner", p.getId(), null,
-                Map.of("code", code, "displayName", displayName, "type", p.getType()), "新建渠道伙伴");
+                Map.of("code", code, "displayName", displayName, "type", p.getType(), "rankCode", p.getRankCode()), "新建渠道伙伴");
         return p;
     }
 
@@ -132,7 +144,8 @@ public class PartnerService {
 
     @Transactional
     public Partner updatePartner(Long partnerId, String code, String displayName, String type,
-                                 String rankCode, Boolean riskFrozen, String status, String newPassword) {
+                                 String rankCode, Boolean riskFrozen, String status, String newPassword,
+                                 Long referrerPartnerId) {
         Partner p = getById(partnerId);
         Map<String, Object> before = Map.of(
                 "code", p.getCode() == null ? "" : p.getCode(),
@@ -162,6 +175,17 @@ public class PartnerService {
         }
         if (riskFrozen != null) {
             p.setRiskFrozen(riskFrozen);
+        }
+        if (referrerPartnerId != null) {
+            if (referrerPartnerId.equals(partnerId)) {
+                throw BizException.badRequest("不能将自己设为一级引荐人");
+            }
+            if (referrerPartnerId > 0) {
+                p.setReferrerPartnerId(referrerPartnerId);
+                if (p.getMentorValidUntil() == null) {
+                    p.setMentorValidUntil(LocalDateTime.now(ZoneOffset.UTC).plusMonths(12));
+                }
+            }
         }
         boolean statusChangedToDisabled = false;
         if (status != null && !status.isBlank()) {

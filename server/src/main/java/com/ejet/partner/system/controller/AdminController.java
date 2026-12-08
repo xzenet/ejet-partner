@@ -67,7 +67,8 @@ public class AdminController {
     private final BusinessAuditMapper auditMapper;
     private final SystemConfigMapper configMapper;
 
-    public record CreatePartnerReq(String username, String password, String displayName, String code, String type) {}
+    public record CreatePartnerReq(String username, String password, String displayName, String code, String type,
+                                   String rankCode, Boolean riskFrozen, String status, Long referrerPartnerId) {}
     public record StatusReq(String status, String reason) {}
     public record BindReferrerReq(Long referrerPartnerId, Integer validMonths) {}
     public record RunTierBonusReq(String yearMonth) {}
@@ -147,7 +148,7 @@ public class AdminController {
 
     // --- Partners ---
     public record UpdatePartnerReq(String code, String displayName, String type, String rankCode,
-                                   Boolean riskFrozen, String status, String newPassword) {}
+                                   Boolean riskFrozen, String status, String newPassword, Long referrerPartnerId) {}
 
     @GetMapping("/partners")
     @SaCheckPermission("partner:manage")
@@ -158,7 +159,9 @@ public class AdminController {
     @PostMapping("/partners")
     @SaCheckPermission("partner:manage")
     public R<Partner> createPartner(@RequestBody CreatePartnerReq req) {
-        return R.ok(partnerService.createPartner(req.username(), req.password(), req.displayName(), req.code(), req.type()));
+        return R.ok(partnerService.createPartner(
+                req.username(), req.password(), req.displayName(), req.code(), req.type(),
+                req.rankCode(), req.riskFrozen(), req.status(), req.referrerPartnerId()));
     }
 
     @PutMapping("/partners/{id}")
@@ -166,7 +169,7 @@ public class AdminController {
     public R<Partner> updatePartner(@PathVariable Long id, @RequestBody UpdatePartnerReq req) {
         return R.ok(partnerService.updatePartner(
                 id, req.code(), req.displayName(), req.type(), req.rankCode(),
-                req.riskFrozen(), req.status(), req.newPassword()));
+                req.riskFrozen(), req.status(), req.newPassword(), req.referrerPartnerId()));
     }
 
     @GetMapping("/partners/{id}/detail")

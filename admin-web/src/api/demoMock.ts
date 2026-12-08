@@ -14,8 +14,8 @@ const state = {
     { id: 2, userId: 11, username: 'partner_b', code: 'PRT-DEMO-B', displayName: '[DEMO] 李思齐', type: 'ENTERPRISE', rankCode: 'SILVER', riskFrozen: false, referrerPartnerId: 1, status: 'ACTIVE', createdAt: '2026-10-15 14:30:00' }
   ],
   claims: [
-    { id: 101, partnerId: 1, submittedName: '上海智联工业装备有限公司', industry: '智能制造', region: '上海市', status: 'PENDING', createdAt: '2026-12-07 10:15:00' },
-    { id: 102, partnerId: 2, submittedName: '深圳前海云算科技有限公司', industry: '算力中心', region: '深圳市', status: 'APPROVED', createdAt: '2026-12-06 14:20:00' }
+    { id: 101, partnerId: 1, applicantPartnerId: 1, submittedName: '上海智联工业装备有限公司', industry: '智能制造', region: '上海市', status: 'PENDING', createdAt: '2026-12-07 10:15:00' },
+    { id: 102, partnerId: 2, applicantPartnerId: 2, submittedName: '深圳前海云算科技有限公司', industry: '算力中心', region: '深圳市', status: 'APPROVED', createdAt: '2026-12-06 14:20:00' }
   ],
   customers: [
     { id: 201, customerCode: 'CUST-DEMO-A1', legalName: '[DEMO] 华东智造科技有限公司', industry: '制造业', region: '上海市', partnerId: 1, protectionStage: 'DEAL_BOUND', status: 'ACTIVE' },
@@ -29,34 +29,43 @@ const state = {
     { id: 4, sku: 'EJET-SW-003', name: '[DEMO] EJET 智能办公协同平台 V3', categoryId: 4, unit: '套', externalPrice: 40000, internalCost: 12000, status: 'ACTIVE' }
   ],
   rules: [
-    { id: 1, code: 'RULE-CAT-XC', scope: 'CATEGORY_DEFAULT', categoryId: 1, rate: 0.03, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' },
-    { id: 2, code: 'RULE-CAT-AI', scope: 'CATEGORY_DEFAULT', categoryId: 3, rate: 0.1, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' },
-    { id: 3, code: 'RULE-CAT-SW', scope: 'CATEGORY_DEFAULT', categoryId: 4, rate: 0.1, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' },
-    { id: 4, code: 'RULE-PLAT-DEF', scope: 'PLATFORM_DEFAULT', categoryId: null, rate: 0.05, basisType: 'TAX_INCLUDED', status: 'PUBLISHED' }
+    { id: 1, ruleId: 'RULE-CAT-XC', code: 'RULE-CAT-XC', scope: 'CATEGORY_DEFAULT', categoryId: 1, rate: 0.03, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 2, ruleId: 'RULE-CAT-AI', code: 'RULE-CAT-AI', scope: 'CATEGORY_DEFAULT', categoryId: 3, rate: 0.1, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 3, ruleId: 'RULE-CAT-SW', code: 'RULE-CAT-SW', scope: 'CATEGORY_DEFAULT', categoryId: 4, rate: 0.1, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 4, ruleId: 'RULE-PLAT-DEF', code: 'RULE-PLAT-DEF', scope: 'PLATFORM_DEFAULT', categoryId: null, rate: 0.05, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' }
   ],
   orders: [
-    { id: 301, orderNo: 'ORD-20261201-001', customerId: 201, partnerId: 1, projectName: '华东智造 AI 算力扩容项目', totalAmount: 360000, receivedAmount: 240000, expectedCommission: 36000, status: 'CONFIRMED' },
-    { id: 302, orderNo: 'ORD-20261204-002', customerId: 203, partnerId: 2, projectName: '南方能源信创终端采购', totalAmount: 180000, receivedAmount: 180000, expectedCommission: 5400, status: 'CONFIRMED' }
+    { id: 301, orderNo: 'ORD-20261201-001', customerId: 201, partnerId: 1, projectName: '华东智造 AI 算力扩容项目', grossAmount: 360000, totalAmount: 360000, receivedAmount: 240000, expectedCommission: 36000, status: 'CONFIRMED' },
+    { id: 302, orderNo: 'ORD-20261204-002', customerId: 203, partnerId: 2, projectName: '南方能源信创终端采购', grossAmount: 180000, totalAmount: 180000, receivedAmount: 180000, expectedCommission: 5400, status: 'CONFIRMED' }
   ],
   receipts: [
-    { id: 401, orderId: 301, amount: 240000, externalRef: 'BANK-20261203-8821', status: 'CONFIRMED', receivedAt: '2026-12-03 16:40:00' },
-    { id: 402, orderId: 302, amount: 180000, externalRef: 'BANK-20261205-9102', status: 'CONFIRMED', receivedAt: '2026-12-05 11:12:00' }
+    { id: 401, receiptNo: 'RCP-20261203-001', orderId: 301, amount: 240000, unallocatedAmount: 0, externalRef: 'BANK-20261203-8821', status: 'CONFIRMED', receivedAt: '2026-12-03 16:40:00' },
+    { id: 402, receiptNo: 'RCP-20261205-002', orderId: 302, amount: 180000, unallocatedAmount: 0, externalRef: 'BANK-20261205-9102', status: 'CONFIRMED', receivedAt: '2026-12-05 11:12:00' }
   ],
   settlements: [
-    { id: 501, periodKey: '2026-12', totalAmount: 29400, status: 'APPROVED', createdAt: '2026-12-06 09:00:00' }
+    { id: 501, batchNo: 'STL-202612-001', periodKey: '2026-12', totalAmount: 29400, status: 'APPROVED', createdAt: '2026-12-06 09:00:00' }
   ],
   withdrawals: [
-    { id: 601, withdrawalNo: 'WDR-20261207-001', partnerId: 1, amount: 8000, status: 'PENDING_REVIEW', createdAt: '2026-12-07 15:20:00' },
-    { id: 602, withdrawalNo: 'WDR-20261206-002', partnerId: 2, amount: 3000, status: 'APPROVED', createdAt: '2026-12-06 18:10:00' }
+    { id: 601, withdrawalNo: 'WDR-20261207-001', partnerId: 1, requestedAmount: 8000, amount: 8000, accountSnapshotMasked: '中国工商银行 · 6222 **** **** 4455', state: 'REQUESTED', status: 'PENDING_REVIEW', createdAt: '2026-12-07 15:20:00' },
+    { id: 602, withdrawalNo: 'WDR-20261206-002', partnerId: 2, requestedAmount: 3000, amount: 3000, accountSnapshotMasked: '中国农业银行 · 6228 **** **** 6655', state: 'PAYMENT_PENDING', status: 'APPROVED', createdAt: '2026-12-06 18:10:00' }
   ],
   reconJournals: [
-    { id: 701, journalNo: 'JRN-20261203-01', bizType: 'RECEIPT_COMMISSION', partnerId: 1, amount: 24000, reconciledFlag: 1, remark: '财务已核对', createdAt: '2026-12-03 16:41:00' },
-    { id: 702, journalNo: 'JRN-20261205-02', bizType: 'RECEIPT_COMMISSION', partnerId: 2, amount: 5400, reconciledFlag: 0, remark: '', createdAt: '2026-12-05 11:13:00' },
-    { id: 703, journalNo: 'JRN-20261205-03', bizType: 'MENTOR_SERVICE_FEE', partnerId: 1, amount: 2700, reconciledFlag: 0, remark: '一级培育服务费（公司池出资）', createdAt: '2026-12-05 11:13:02' }
+    {
+      id: 701, journalNo: 'JRN-20261203-01', eventType: 'RECEIPT_COMMISSION', bizType: 'RECEIPT_COMMISSION', partnerId: 1, amount: 24000, reconciledFlag: 1, remark: '财务已核对', createdAt: '2026-12-03 16:41:00', netSum: '0.00',
+      entries: [{ id: 1, accountBucket: 'SOURCE', signedAmount: '-24000.00' }, { id: 2, accountBucket: 'AVAILABLE', signedAmount: '24000.00' }]
+    },
+    {
+      id: 702, journalNo: 'JRN-20261205-02', eventType: 'RECEIPT_COMMISSION', bizType: 'RECEIPT_COMMISSION', partnerId: 2, amount: 5400, reconciledFlag: 0, remark: '', createdAt: '2026-12-05 11:13:00', netSum: '0.00',
+      entries: [{ id: 3, accountBucket: 'SOURCE', signedAmount: '-5400.00' }, { id: 4, accountBucket: 'AVAILABLE', signedAmount: '5400.00' }]
+    },
+    {
+      id: 703, journalNo: 'JRN-20261205-03', eventType: 'MENTOR_SERVICE_FEE', bizType: 'MENTOR_SERVICE_FEE', partnerId: 1, amount: 2700, reconciledFlag: 0, remark: '一级培育服务费（公司池出资）', createdAt: '2026-12-05 11:13:02', netSum: '0.00',
+      entries: [{ id: 5, accountBucket: 'SOURCE', signedAmount: '-2700.00' }, { id: 6, accountBucket: 'AVAILABLE', signedAmount: '2700.00' }]
+    }
   ],
   audits: [
-    { id: 801, actorName: '陈总（管理员）', action: 'ORDER_CONFIRM', targetType: 'SALES_ORDER', targetId: '301', createdAt: '2026-12-01 11:00:00' },
-    { id: 802, actorName: '赵审核（财务审核）', action: 'RECEIPT_CONFIRM', targetType: 'RECEIPT', targetId: '401', createdAt: '2026-12-03 16:40:30' }
+    { id: 801, actorName: '陈总（管理员）', action: 'ORDER_CONFIRM', targetType: 'SALES_ORDER', targetId: '301', reason: '确认订单并锁定佣金快照', createdAt: '2026-12-01 11:00:00' },
+    { id: 802, actorName: '赵审核（财务审核）', action: 'RECEIPT_CONFIRM', targetType: 'RECEIPT', targetId: '401', reason: '银行回单核实通过', createdAt: '2026-12-03 16:40:30' }
   ]
 }
 
@@ -112,17 +121,18 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
 
   if (method === 'get' && path === '/admin/partners') return ok(config, state.partners)
   if (method === 'post' && path === '/admin/partners') {
-    state.partners.push({
-      id: Date.now(),
-      userId: Date.now() + 1,
-      username: body.username || 'partner_new',
-      code: body.code || 'PRT-NEW',
+    const nextId = state.partners.reduce((m, x) => Math.max(m, x.id), 0) + 1
+    state.partners.unshift({
+      id: nextId,
+      userId: nextId + 100,
+      username: body.username || `partner_${nextId}`,
+      code: body.code || `PRT-${nextId}`,
       displayName: body.displayName || '新伙伴',
       type: body.type || 'INDIVIDUAL',
-      rankCode: 'BRONZE',
-      riskFrozen: false,
-      referrerPartnerId: null,
-      status: 'ACTIVE',
+      rankCode: body.rankCode || 'BRONZE',
+      riskFrozen: Boolean(body.riskFrozen),
+      referrerPartnerId: body.referrerPartnerId || null,
+      status: body.status || 'ACTIVE',
       createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ')
     })
     return ok(config, { created: true })
@@ -137,6 +147,7 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
     if (body.rankCode) p.rankCode = body.rankCode
     if (typeof body.riskFrozen === 'boolean') p.riskFrozen = body.riskFrozen
     if (body.status) p.status = body.status
+    if (body.referrerPartnerId !== undefined) p.referrerPartnerId = body.referrerPartnerId || null
     return ok(config, p)
   }
   if (method === 'get' && /^\/admin\/partners\/\d+\/detail$/.test(path)) {
@@ -186,7 +197,14 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
     return ok(config, p)
   }
   if (method === 'post' && path === '/admin/incentives/tier-bonus/run') {
-    return ok(config, { rewardedPartners: 2, totalBonus: 4500 })
+    return ok(config, {
+      awarded: [
+        { partnerId: 1, bonus: 3000 },
+        { partnerId: 2, bonus: 1500 }
+      ],
+      rewardedPartners: 2,
+      totalBonus: 4500
+    })
   }
 
   if (method === 'get' && path === '/admin/claims') return ok(config, state.claims)
@@ -213,7 +231,8 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
   }
   if (method === 'get' && path === '/admin/rules') return ok(config, state.rules)
   if (method === 'post' && path === '/admin/rules') {
-    state.rules.push({ id: Date.now(), code: 'RULE-NEW-' + (state.rules.length + 1), ...body, status: 'DRAFT' })
+    const code = 'RULE-NEW-' + (state.rules.length + 1)
+    state.rules.push({ id: Date.now(), ruleId: code, code, ...body, status: 'DRAFT' })
     return ok(config, { created: true })
   }
   if (method === 'post' && /\/admin\/rules\/\d+\/publish/.test(path)) {
@@ -225,7 +244,7 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
 
   if (method === 'get' && path === '/admin/orders') return ok(config, state.orders)
   if (method === 'post' && path === '/admin/orders') {
-    state.orders.unshift({ id: Date.now(), orderNo: 'ORD-DEMO-' + Date.now().toString().slice(-4), customerId: body.customerId || 201, partnerId: 1, projectName: body.projectName || '新项目订单', totalAmount: 60000, receivedAmount: 0, expectedCommission: 6000, status: 'DRAFT' })
+    state.orders.unshift({ id: Date.now(), orderNo: 'ORD-DEMO-' + Date.now().toString().slice(-4), customerId: body.customerId || 201, partnerId: 1, projectName: body.projectName || '新项目订单', grossAmount: 60000, totalAmount: 60000, receivedAmount: 0, expectedCommission: 6000, status: 'DRAFT' })
     return ok(config, { created: true })
   }
   if (method === 'post' && /\/admin\/orders\/\d+\/confirm/.test(path)) {
@@ -237,7 +256,7 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
 
   if (method === 'get' && path === '/admin/receipts') return ok(config, state.receipts)
   if (method === 'post' && path === '/admin/receipts') {
-    state.receipts.unshift({ id: Date.now(), ...body, status: 'PENDING', receivedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+    state.receipts.unshift({ id: Date.now(), receiptNo: 'RCP-DEMO-' + Date.now().toString().slice(-4), unallocatedAmount: 0, ...body, status: 'PENDING', receivedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') })
     return ok(config, { created: true })
   }
   if (method === 'post' && /\/admin\/receipts\/\d+\/confirm/.test(path)) {
@@ -249,7 +268,7 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
 
   if (method === 'get' && path === '/admin/settlements') return ok(config, state.settlements)
   if (method === 'post' && path === '/admin/settlements/preview') {
-    state.settlements.unshift({ id: Date.now(), periodKey: '2026-12-PREVIEW', totalAmount: 12000, status: 'PREVIEW', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+    state.settlements.unshift({ id: Date.now(), batchNo: 'STL-PREVIEW-' + Date.now().toString().slice(-4), periodKey: '2026-12-PREVIEW', totalAmount: 12000, status: 'PREVIEW', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ') })
     return ok(config, { created: true })
   }
   if (method === 'post' && /\/admin\/settlements\/\d+\/approve/.test(path)) {
@@ -263,24 +282,30 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
   if (method === 'post' && /\/admin\/withdrawals\/\d+\/approve/.test(path)) {
     const id = Number(path.split('/')[3])
     const w = state.withdrawals.find((x) => x.id === id)
-    if (w) w.status = 'APPROVED'
+    if (w) { w.state = 'PAYMENT_PENDING'; w.status = 'APPROVED' }
     return ok(config, w)
   }
   if (method === 'post' && /\/admin\/withdrawals\/\d+\/reject/.test(path)) {
     const id = Number(path.split('/')[3])
     const w = state.withdrawals.find((x) => x.id === id)
-    if (w) w.status = 'REJECTED'
+    if (w) { w.state = 'REJECTED'; w.status = 'REJECTED' }
     return ok(config, w)
   }
   if (method === 'post' && /\/admin\/withdrawals\/\d+\/record-payment/.test(path)) {
     const id = Number(path.split('/')[3])
     const w = state.withdrawals.find((x) => x.id === id)
-    if (w) w.status = 'PAID'
+    if (w) { w.state = 'PAID'; w.status = 'PAID' }
     return ok(config, w)
   }
 
   if (method === 'get' && path === '/admin/reconciliation') {
-    return ok(config, { healthy: true, unbalancedJournalCount: 0, balanceMismatchCount: 0, checkedAt: new Date().toISOString() })
+    return ok(config, {
+      healthy: true,
+      checkedPartners: state.partners.length,
+      unbalancedJournalCount: 0,
+      balanceMismatchCount: 0,
+      checkedAtUtc: new Date().toISOString()
+    })
   }
   if (method === 'get' && path === '/admin/reconciliation/journals') return ok(config, state.reconJournals)
   if (method === 'post' && /\/admin\/reconciliation\/journals\/\d+\/mark/.test(path)) {

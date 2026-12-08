@@ -127,32 +127,34 @@
       <header class="top-bar glass-panel">
         <div>
           <h2 class="page-title">{{ currentTitle }}</h2>
-          <span class="page-hint">UTC 记账 · Asia/Shanghai 业务日历 · 复式不可变佣金账本</span>
+          <span class="page-hint" title="后台统一按标准 UTC 时间入账、按北京时间 (Asia/Shanghai) 计算业务日历，所有佣金变更写入不可变复式账本">
+            标准时区记账 · 北京时间业务日历 · 复式不可变佣金账本
+          </span>
         </div>
         <div class="top-actions">
-          <el-button type="primary" plain size="small" @click="refreshCurrent">刷新数据</el-button>
+          <el-button type="primary" plain size="small" @click="refreshCurrent" title="重新拉取当前页面的最新业务数据">刷新数据</el-button>
         </div>
       </header>
 
       <!-- 1. Dashboard -->
       <section v-if="activeTab === 'dashboard'" class="section-grid">
         <div class="kpi-grid">
-          <div class="klein-gradient-card kpi-card">
+          <div class="klein-gradient-card kpi-card" title="已确认销售订单的总合同额、累计实收与剩余应收">
             <div class="kpi-label">确认销售总额</div>
             <div class="kpi-value money">{{ fmtMoney(dash.totalSales) }}</div>
             <div class="kpi-sub">实收 {{ fmtMoney(dash.totalReceived) }} · 应收 {{ fmtMoney(dash.totalReceivable) }}</div>
           </div>
-          <div class="glass-panel kpi-card">
+          <div class="glass-panel kpi-card" title="按已确认订单快照核算的预计总佣金及待结算部分">
             <div class="kpi-label">预计总佣金</div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.expectedCommission) }}</div>
             <div class="kpi-sub">待结算 {{ fmtMoney(dash.pendingCommission) }}</div>
           </div>
-          <div class="glass-panel kpi-card">
+          <div class="glass-panel kpi-card" title="全部渠道伙伴当前可提现余额、提现审批冻结额及退款待抵扣额">
             <div class="kpi-label">可提现 / 冻结中</div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.availableCommission) }}</div>
             <div class="kpi-sub">冻结 {{ fmtMoney(dash.frozenCommission) }} · 待抵扣 {{ fmtMoney(dash.recoveryCommission) }}</div>
           </div>
-          <div class="glass-panel kpi-card">
+          <div class="glass-panel kpi-card" title="历史累计已线下转账打款给渠道伙伴的总佣金">
             <div class="kpi-label">累计已支付佣金</div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.paidCommission) }}</div>
             <div class="kpi-sub">伙伴 {{ dash.partnerCount || 0 }} · 客户 {{ dash.customerCount || 0 }} · 订单 {{ dash.orderCount || 0 }}</div>
@@ -173,15 +175,15 @@
           <div class="glass-panel panel-box">
             <h3 class="box-title">待办事项队列</h3>
             <div class="todo-list">
-              <div class="todo-item" @click="switchTab('claims')">
+              <div class="todo-item" @click="switchTab('claims')" title="点击进入客户报备审批箱处理待审申请">
                 <span>待审核客户报备</span>
                 <el-tag type="primary" effect="dark" round>{{ dash.pendingClaimCount || 0 }}</el-tag>
               </div>
-              <div class="todo-item" @click="switchTab('withdrawals')">
+              <div class="todo-item" @click="switchTab('withdrawals')" title="点击进入结算与提现模块处理待审提现单">
                 <span>待审批提现申请</span>
                 <el-tag type="warning" effect="dark" round>{{ dash.pendingWithdrawalCount || 0 }}</el-tag>
               </div>
-              <div class="todo-item" @click="switchTab('reconciliation')">
+              <div class="todo-item" @click="switchTab('reconciliation')" title="点击进入复式不可变账本核验借贷平衡">
                 <span>每日复式账本核对</span>
                 <el-tag type="success" round>立即核验</el-tag>
               </div>
@@ -195,8 +197,8 @@
         <div class="box-head">
           <h3 class="box-title">渠道业务员管理（点击伙伴姓名或「详情」查看名下客户与全部关联账务）</h3>
           <div style="display:flex;gap:8px;">
-            <el-button type="success" plain size="small" @click="runTierBonus">发放月度阶梯冲刺奖</el-button>
-            <el-button type="primary" size="small" @click="partnerDialog = true">新建渠道伙伴</el-button>
+            <el-button type="success" plain size="small" @click="runTierBonus" title="按自然月累计回款达标档位，从公司激励池发放阶梯冲刺奖（幂等防重）">发放月度阶梯冲刺奖</el-button>
+            <el-button type="primary" size="small" @click="openCreatePartner" title="创建新的渠道伙伴账号并配置职级、类型、引荐人与风控状态">新建渠道伙伴</el-button>
           </div>
         </div>
         <el-table :data="partners" size="small">
@@ -268,7 +270,9 @@
           <h3 class="box-title">客户报备审批箱（HMAC 防重）</h3>
           <el-table :data="claims" size="small">
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="applicantPartnerId" label="报备伙伴ID" width="100" />
+            <el-table-column label="报备伙伴ID" width="100">
+              <template #default="{ row }">{{ row.applicantPartnerId ?? row.partnerId ?? '—' }}</template>
+            </el-table-column>
             <el-table-column prop="submittedName" label="客户单位名称" />
             <el-table-column prop="region" label="地区" width="100" />
             <el-table-column prop="status" label="状态" width="120">
@@ -579,16 +583,52 @@
     </main>
 
     <!-- Modals -->
-    <el-dialog v-model="partnerDialog" title="新建渠道伙伴" width="460px">
-      <el-form :model="partnerForm" label-width="90px">
-        <el-form-item label="登录账号"><el-input v-model="partnerForm.username" /></el-form-item>
-        <el-form-item label="初始密码"><el-input v-model="partnerForm.password" type="password" /></el-form-item>
-        <el-form-item label="伙伴名称"><el-input v-model="partnerForm.displayName" /></el-form-item>
-        <el-form-item label="伙伴编码"><el-input v-model="partnerForm.code" /></el-form-item>
+    <el-dialog v-model="partnerDialog" title="新建渠道伙伴" width="500px">
+      <el-form :model="partnerForm" label-width="96px">
+        <el-form-item label="登录账号">
+          <el-input v-model="partnerForm.username" placeholder="请输入伙伴登录账号（如 partner_c）" />
+        </el-form-item>
+        <el-form-item label="初始密码">
+          <el-input v-model="partnerForm.password" type="password" show-password placeholder="至少 8 位安全密码" />
+        </el-form-item>
+        <el-form-item label="伙伴编码">
+          <el-input v-model="partnerForm.code" placeholder="如：PRT-2026-003" />
+        </el-form-item>
+        <el-form-item label="姓名/主体">
+          <el-input v-model="partnerForm.displayName" placeholder="请输入伙伴姓名或企业名称" />
+        </el-form-item>
+        <el-form-item label="伙伴类型">
+          <el-select v-model="partnerForm.type" style="width:100%">
+            <el-option label="个人业务员" value="INDIVIDUAL" />
+            <el-option label="企业渠道商" value="ENTERPRISE" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="合伙人职级">
+          <el-select v-model="partnerForm.rankCode" style="width:100%">
+            <el-option label="铜牌合伙人" value="BRONZE" />
+            <el-option label="银牌合伙人" value="SILVER" />
+            <el-option label="金牌合伙人" value="GOLD" />
+            <el-option label="城市合伙人" value="CITY_PARTNER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="一级引荐人">
+          <el-select v-model="partnerForm.referrerPartnerId" clearable placeholder="无（直属公司，选填）" style="width:100%">
+            <el-option v-for="p in partners" :key="p.id" :label="`#${p.id} ${p.displayName} (${p.code})`" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="账号状态">
+          <el-select v-model="partnerForm.status" style="width:100%">
+            <el-option label="正常启用" value="ACTIVE" />
+            <el-option label="停用冻结" value="DISABLED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="风控冻结">
+          <el-switch v-model="partnerForm.riskFrozen" active-text="冻结提现/报备" inactive-text="正常" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="partnerDialog = false">取消</el-button>
-        <el-button type="primary" @click="createPartner">确定</el-button>
+        <el-button type="primary" @click="createPartner">创建伙伴</el-button>
       </template>
     </el-dialog>
 
@@ -615,6 +655,16 @@
             <el-option label="银牌合伙人" value="SILVER" />
             <el-option label="金牌合伙人" value="GOLD" />
             <el-option label="城市合伙人" value="CITY_PARTNER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="一级引荐人">
+          <el-select v-model="editPartnerForm.referrerPartnerId" clearable placeholder="无（直属公司，选填）" style="width:100%">
+            <el-option
+              v-for="p in partners.filter((x: any) => x.id !== editPartnerForm.id)"
+              :key="p.id"
+              :label="`#${p.id} ${p.displayName} (${p.code})`"
+              :value="p.id"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="账号状态">
@@ -822,37 +872,64 @@
       </div>
     </el-drawer>
 
-    <el-dialog v-model="productDialog" title="新增产品" width="480px">
-      <el-form :model="productForm" label-width="90px">
-        <el-form-item label="SKU"><el-input v-model="productForm.sku" /></el-form-item>
-        <el-form-item label="产品名称"><el-input v-model="productForm.name" /></el-form-item>
-        <el-form-item label="分类ID"><el-input-number v-model="productForm.categoryId" :min="1" /></el-form-item>
+    <el-dialog v-model="productDialog" title="新增产品" width="500px">
+      <el-form :model="productForm" label-width="96px">
+        <el-form-item label="产品编码"><el-input v-model="productForm.sku" placeholder="如：EJET-XC-005" /></el-form-item>
+        <el-form-item label="产品名称"><el-input v-model="productForm.name" placeholder="请输入产品或解决方案全称" /></el-form-item>
+        <el-form-item label="产品分类ID"><el-input-number v-model="productForm.categoryId" :min="1" /></el-form-item>
+        <el-form-item label="计量单位"><el-input v-model="productForm.unit" placeholder="如：台 / 套 / 项" /></el-form-item>
         <el-form-item label="对外售价"><el-input-number v-model="productForm.externalPrice" :min="0" :step="100" /></el-form-item>
         <el-form-item label="内部成本"><el-input-number v-model="productForm.internalCost" :min="0" :step="100" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="productDialog = false">取消</el-button>
-        <el-button type="primary" @click="createProduct">确定</el-button>
+        <el-button type="primary" @click="createProduct">确认新增</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="ruleDialog" title="新建佣金规则" width="480px">
-      <el-form :model="ruleForm" label-width="100px">
+    <el-dialog v-model="ruleDialog" title="新建佣金规则" width="520px">
+      <el-form :model="ruleForm" label-width="104px">
         <el-form-item label="适用维度">
           <el-select v-model="ruleForm.scope" style="width:100%">
-            <el-option label="平台默认" value="PLATFORM_DEFAULT" />
-            <el-option label="产品类别默认" value="CATEGORY_DEFAULT" />
-            <el-option label="伙伴默认" value="PARTNER_DEFAULT" />
-            <el-option label="伙伴+类别" value="PARTNER_CATEGORY" />
-            <el-option label="伙伴+产品" value="PARTNER_PRODUCT" />
+            <el-option label="伙伴 + 指定产品（优先级1·最高）" value="PARTNER_PRODUCT" />
+            <el-option label="伙伴 + 产品类别（优先级2）" value="PARTNER_CATEGORY" />
+            <el-option label="伙伴默认规则（优先级3）" value="PARTNER_DEFAULT" />
+            <el-option label="产品类别默认（优先级4）" value="CATEGORY_DEFAULT" />
+            <el-option label="平台全局默认（优先级5·兜底）" value="PLATFORM_DEFAULT" />
           </el-select>
         </el-form-item>
-        <el-form-item label="费率(0-1)"><el-input-number v-model="ruleForm.rate" :min="0" :max="0.5" :step="0.01" :precision="4" /></el-form-item>
-        <el-form-item label="分类ID(可选)"><el-input-number v-model="ruleForm.categoryId" :min="1" /></el-form-item>
+        <el-form-item label="计提模式">
+          <el-select v-model="ruleForm.calcMode" style="width:100%">
+            <el-option label="按成交额固定比例" value="FIXED_RATE" />
+            <el-option label="按毛利/净利分成（含红线保护）" value="GROSS_PROFIT_RATE" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="计佣口径">
+          <el-select v-model="ruleForm.basisType" style="width:100%">
+            <el-option label="含税成交额" value="TAX_INCLUDED" />
+            <el-option label="未税成交额" value="TAX_EXCLUDED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="佣金费率(0-1)">
+          <el-input-number v-model="ruleForm.rate" :min="0" :max="0.5" :step="0.01" :precision="4" />
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope.startsWith('PARTNER_')" label="关联伙伴">
+          <el-select v-model="ruleForm.partnerId" clearable placeholder="请选择渠道伙伴" style="width:100%">
+            <el-option v-for="p in partners" :key="p.id" :label="`#${p.id} ${p.displayName}`" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope.includes('CATEGORY')" label="产品分类ID">
+          <el-input-number v-model="ruleForm.categoryId" :min="1" />
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope === 'PARTNER_PRODUCT'" label="指定产品">
+          <el-select v-model="ruleForm.productId" clearable placeholder="请选择产品" style="width:100%">
+            <el-option v-for="p in products" :key="p.id" :label="`${p.sku} · ${p.name}`" :value="p.id" />
+          </el-select>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="ruleDialog = false">取消</el-button>
-        <el-button type="primary" @click="createRule">确定</el-button>
+        <el-button type="primary" @click="createRule">保存草稿</el-button>
       </template>
     </el-dialog>
 
@@ -940,15 +1017,48 @@ const reconJournals = ref<any[]>([])
 const audits = ref<any[]>([])
 
 const partnerDialog = ref(false)
-const partnerForm = ref({ username: '', password: '', displayName: '', code: '', type: 'INDIVIDUAL' })
+const partnerForm = ref({
+  username: '',
+  password: '',
+  displayName: '',
+  code: '',
+  type: 'INDIVIDUAL',
+  rankCode: 'BRONZE',
+  riskFrozen: false,
+  status: 'ACTIVE',
+  referrerPartnerId: undefined as number | undefined
+})
 const productDialog = ref(false)
 const productForm = ref({ sku: '', name: '', categoryId: 1, unit: '套', externalPrice: 10000, internalCost: 5000 })
 const ruleDialog = ref(false)
-const ruleForm = ref({ scope: 'CATEGORY_DEFAULT', rate: 0.05, categoryId: 1, basisType: 'TAX_INCLUDED' })
+const ruleForm = ref({
+  scope: 'CATEGORY_DEFAULT',
+  calcMode: 'FIXED_RATE',
+  rate: 0.05,
+  partnerId: undefined as number | undefined,
+  categoryId: 1 as number | undefined,
+  productId: undefined as number | undefined,
+  basisType: 'TAX_INCLUDED'
+})
 const orderDialog = ref(false)
 const orderForm = ref({ customerId: undefined as any, projectName: '', productId: undefined as any, quantity: 1 })
 const receiptDialog = ref(false)
 const receiptForm = ref({ orderId: 0, amount: 10000, externalRef: '' })
+
+function openCreatePartner() {
+  partnerForm.value = {
+    username: '',
+    password: '',
+    displayName: '',
+    code: '',
+    type: 'INDIVIDUAL',
+    rankCode: 'BRONZE',
+    riskFrozen: false,
+    status: 'ACTIVE',
+    referrerPartnerId: undefined
+  }
+  partnerDialog.value = true
+}
 
 async function doLogin() {
   loading.value = true
@@ -998,6 +1108,7 @@ async function refreshCurrent() {
     } else if (activeTab.value === 'products') {
       products.value = (await api.get('/admin/products') as any).data
       rules.value = (await api.get('/admin/rules') as any).data
+      partners.value = (await api.get('/admin/partners') as any).data
     } else if (activeTab.value === 'orders') {
       orders.value = (await api.get('/admin/orders') as any).data
       receipts.value = (await api.get('/admin/receipts') as any).data
@@ -1033,6 +1144,7 @@ const editPartnerForm = ref({
   rankCode: 'BRONZE',
   riskFrozen: false,
   status: 'ACTIVE',
+  referrerPartnerId: undefined as number | undefined,
   newPassword: ''
 })
 const partnerDetailDrawer = ref(false)
@@ -1050,6 +1162,7 @@ function openEditPartner(row: any) {
     rankCode: row.rankCode || 'BRONZE',
     riskFrozen: Boolean(row.riskFrozen),
     status: row.status || 'ACTIVE',
+    referrerPartnerId: row.referrerPartnerId || undefined,
     newPassword: ''
   }
   editPartnerDialog.value = true
@@ -1065,6 +1178,7 @@ async function saveEditPartner() {
       rankCode: editPartnerForm.value.rankCode,
       riskFrozen: editPartnerForm.value.riskFrozen,
       status: editPartnerForm.value.status,
+      referrerPartnerId: editPartnerForm.value.referrerPartnerId || null,
       newPassword: editPartnerForm.value.newPassword || null
     })
     ElMessage.success('伙伴信息已更新')
