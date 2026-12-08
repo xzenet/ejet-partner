@@ -75,3 +75,103 @@ html, body, #app {
   border-radius: 12px;
   overflow: hidden;
 }
+
+/* Kinetic flowing border lines around every card */
+@property --ejet-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ejetBorderOrbit {
+  0% {
+    --ejet-beam-angle: 0deg;
+  }
+  100% {
+    --ejet-beam-angle: 360deg;
+  }
+}
+
+.kpi-card,
+.chart-card,
+.panel-box {
+  position: relative;
+}
+
+.kpi-card::before,
+.chart-card::before,
+.panel-box::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--ejet-beam-angle),
+    transparent 0deg,
+    transparent 55deg,
+    rgba(29, 109, 255, 0.2) 85deg,
+    #1d6dff 118deg,
+    #08cf8e 145deg,
+    transparent 175deg,
+    transparent 235deg,
+    rgba(56, 189, 248, 0.22) 268deg,
+    #38bdf8 302deg,
+    #002fa7 332deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.78;
+  animation: ejetBorderOrbit 5.8s linear infinite;
+  transition: opacity 0.25s ease;
+}
+
+.klein-gradient-card.kpi-card::before {
+  background: conic-gradient(
+    from var(--ejet-beam-angle),
+    transparent 0deg,
+    transparent 50deg,
+    rgba(56, 189, 248, 0.35) 85deg,
+    #38bdf8 118deg,
+    #10e59f 148deg,
+    rgba(255, 255, 255, 0.95) 166deg,
+    transparent 185deg,
+    transparent 235deg,
+    rgba(16, 229, 159, 0.35) 275deg,
+    #7dd3fc 315deg,
+    rgba(255, 255, 255, 0.92) 344deg,
+    transparent 360deg
+  );
+  opacity: 0.92;
+}
+
+.kpi-card:hover::before,
+.chart-card:hover::before,
+.panel-box:hover::before {
+  opacity: 1;
+}
+
+.kpi-card:nth-child(2)::before,
+.chart-card:nth-child(2)::before,
+.panel-box:nth-child(2)::before {
+  animation-delay: -1.45s;
+}
+
+.kpi-card:nth-child(3)::before,
+.chart-card:nth-child(3)::before {
+  animation-delay: -2.9s;
+}
+
+.kpi-card:nth-child(4)::before {
+  animation-delay: -4.35s;
+}
+
