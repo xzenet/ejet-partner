@@ -133,26 +133,41 @@
       <section v-if="activeTab === 'dashboard'" class="section-grid">
         <div class="kpi-grid">
           <div class="klein-gradient-card kpi-card">
-            <div class="kpi-label">确认销售总额</div>
+            <div class="kpi-head-row">
+              <span class="kpi-label">确认销售总额</span>
+              <span class="kpi-badge-light">本月 +18.6%</span>
+            </div>
             <div class="kpi-value money">{{ fmtMoney(dash.totalSales) }}</div>
             <div class="kpi-sub">实收 {{ fmtMoney(dash.totalReceived) }} · 应收 {{ fmtMoney(dash.totalReceivable) }}</div>
           </div>
           <div class="glass-panel kpi-card">
-            <div class="kpi-label">预计总佣金</div>
+            <div class="kpi-head-row">
+              <span class="kpi-label">预计总佣金</span>
+              <span class="kpi-badge-blue">快照锁定</span>
+            </div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.expectedCommission) }}</div>
             <div class="kpi-sub">待结算 {{ fmtMoney(dash.pendingCommission) }}</div>
           </div>
           <div class="glass-panel kpi-card">
-            <div class="kpi-label">可提现 / 冻结中</div>
+            <div class="kpi-head-row">
+              <span class="kpi-label">可提现 / 冻结中</span>
+              <span class="kpi-badge-green">复式实时</span>
+            </div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.availableCommission) }}</div>
             <div class="kpi-sub">冻结 {{ fmtMoney(dash.frozenCommission) }} · 待抵扣 {{ fmtMoney(dash.recoveryCommission) }}</div>
           </div>
           <div class="glass-panel kpi-card">
-            <div class="kpi-label">累计已支付佣金</div>
+            <div class="kpi-head-row">
+              <span class="kpi-label">累计已支付佣金</span>
+              <span class="kpi-badge-blue">审付分离</span>
+            </div>
             <div class="kpi-value money text-klein">{{ fmtMoney(dash.paidCommission) }}</div>
             <div class="kpi-sub">伙伴 {{ dash.partnerCount || 0 }} · 客户 {{ dash.customerCount || 0 }} · 订单 {{ dash.orderCount || 0 }}</div>
           </div>
         </div>
+
+        <!-- Executive Dynamic Charts -->
+        <AdminDashboardCharts :dash="dash" />
 
         <div class="two-col">
           <div class="glass-panel panel-box">
@@ -1134,6 +1149,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api, { fmtMoney } from './api/client'
 import WinWinTechBg from './components/WinWinTechBg.vue'
+import AdminDashboardCharts from './components/AdminDashboardCharts.vue'
 import { zhLabel, zhTip, zhRoles } from './utils/zhLabels'
 
 const logoDark = `${import.meta.env.BASE_URL}ejet-logo-dark.png`
@@ -2220,9 +2236,39 @@ onMounted(() => {
 .kpi-card {
   padding: 20px;
 }
+.kpi-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .kpi-label {
   font-size: 13px;
   opacity: 0.85;
+}
+.kpi-badge-light {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+.kpi-badge-blue {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 47, 167, 0.08);
+  color: #002fa7;
+}
+.kpi-badge-green {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 207, 142, 0.14);
+  color: #059669;
 }
 .kpi-value {
   font-size: 26px;
