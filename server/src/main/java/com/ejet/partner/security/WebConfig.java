@@ -29,6 +29,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/api/v1/auth/login",
                         "/api/v1/public/**",
+                        "/api/v1/integrations/erp/**",
                         "/actuator/health"
                 );
     }

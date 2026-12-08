@@ -74,7 +74,9 @@ public class ReceiptRefundService {
         r.setStatus("DRAFT");
         r.setExternalRef(externalRef.trim());
         r.setProofFileId(proofFileId);
-        r.setCreatedBy(SecurityUtils.currentUserId());
+        Long creatorId = null;
+        try { creatorId = SecurityUtils.currentUserId(); } catch (Exception ignored) {}
+        r.setCreatedBy(creatorId);
         receiptMapper.insert(r);
 
         auditService.record("RECEIPT_CREATE", "receipt", r.getId(), null,
@@ -111,7 +113,8 @@ public class ReceiptRefundService {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         int unlockDelayDays = getUnlockDelayDays();
         LocalDateTime eligibleAt = now.plusDays(unlockDelayDays);
-        Long actorId = SecurityUtils.currentUserId();
+        Long actorId = null;
+        try { actorId = SecurityUtils.currentUserId(); } catch (Exception ignored) {}
 
         for (SalesOrderItem item : items) {
             BigDecimal allocAmt = allocations.getOrDefault(item.getId(), MoneyUtils.ZERO);

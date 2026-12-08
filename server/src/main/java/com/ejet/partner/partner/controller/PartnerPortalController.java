@@ -19,8 +19,11 @@ import com.ejet.partner.product.service.ProductService;
 import com.ejet.partner.sales.service.SalesOrderService;
 import com.ejet.partner.security.SecurityUtils;
 import com.ejet.partner.settlement.service.SettlementService;
+import com.ejet.partner.system.entity.Notification;
+import com.ejet.partner.system.mapper.NotificationMapper;
 import com.ejet.partner.withdrawal.entity.Withdrawal;
 import com.ejet.partner.withdrawal.service.WithdrawalService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -46,6 +49,7 @@ public class PartnerPortalController {
     private final WithdrawalService withdrawalService;
     private final PartnerService partnerService;
     private final IncentiveService incentiveService;
+    private final NotificationMapper notificationMapper;
 
     public record ClaimReq(String submittedName, String identityCode, String industry, String region,
                            String contactName, String contactPhone, String demandNote) {}
@@ -224,6 +228,28 @@ public class PartnerPortalController {
     @GetMapping("/incentives")
     public R<Map<String, Object>> myIncentives() {
         return R.ok(incentiveService.getPartnerIncentiveProfile(SecurityUtils.requirePartnerId()));
+    }
+
+    @GetMapping("/notifications")
+    public R<List<Notification>> myNotifications() {
+        Long userId = SecurityUtils.currentUserId();
+        return R.ok(notificationMapper.selectList(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getReceiverUserId, userId)
+                .orderByDesc(Notification::getSentAt)
+                .last("LIMIT 50")));
+    }
+
+    @PostMapping("/notifications/{id}/read")
+    public R<Void> markNotificationRead(@PathVariable Long id) {
+        Long userId = SecurityUtils.currentUserId();
+        Notification n = notificationMapper.selectOne(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getId, id)
+                .eq(Notification::getReceiverUserId, userId));
+        if (n != null) {
+            n.setState("READ");
+            notificationMapper.updateById(n);
+        }
+        return R.ok();
     }
 
     @PostMapping("/withdrawals/{id}/cancel")

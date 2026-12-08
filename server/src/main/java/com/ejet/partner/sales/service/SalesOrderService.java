@@ -65,7 +65,8 @@ public class SalesOrderService {
         Customer customer = customerMapper.selectById(customerId);
         if (customer == null) throw BizException.notFound("客户不存在");
 
-        Long actorId = SecurityUtils.currentUserId();
+        Long actorId = null;
+        try { actorId = SecurityUtils.currentUserId(); } catch (Exception ignored) {}
         SalesOrder order = new SalesOrder();
         order.setOrderNo("ORD-" + System.currentTimeMillis() + "-" + (100 + new Random().nextInt(900)));
         order.setCustomerId(customerId);

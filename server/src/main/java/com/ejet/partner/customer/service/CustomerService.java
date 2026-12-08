@@ -5,6 +5,10 @@ import com.ejet.partner.common.BizException;
 import com.ejet.partner.common.CryptoService;
 import com.ejet.partner.customer.entity.*;
 import com.ejet.partner.customer.mapper.*;
+import com.ejet.partner.partner.entity.Partner;
+import com.ejet.partner.partner.entity.PartnerRankConfig;
+import com.ejet.partner.partner.mapper.PartnerMapper;
+import com.ejet.partner.partner.mapper.PartnerRankConfigMapper;
 import com.ejet.partner.security.SecurityUtils;
 import com.ejet.partner.system.service.AuditService;
 import lombok.RequiredArgsConstructor;
@@ -23,13 +27,14 @@ public class CustomerService {
     private final CustomerClaimMapper claimMapper;
     private final CustomerAssignmentCurrentMapper currentAssignMapper;
     private final CustomerAssignmentHistoryMapper historyAssignMapper;
+    private final PartnerMapper partnerMapper;
+    private final PartnerRankConfigMapper rankConfigMapper;
     private final CryptoService cryptoService;
     private final AuditService auditService;
 
     /**
      * Partner submits a customer claim.
-     * Dedup uses HMAC-SHA256 of normalized name / identity code / phone.
-     * Returns a uniform, non-leaking message without revealing existing owner or deal details (CUS-02).
+     * Enforces rank-based maxActiveClaims quota; dedup uses HMAC-SHA256 without leaking other owners (CUS-02).
      */
     @Transactional
     public Map<String, Object> submitClaim(Long partnerId, String submittedName, String identityCode,
@@ -37,6 +42,19 @@ public class CustomerService {
                                            String contactPhone, String demandNote) {
         if (submittedName == null || submittedName.isBlank()) {
             throw BizException.badRequest("客户单位名称不能为空");
+        }
+        // Enforce partner rank quota (maxActiveClaims)
+        Partner partner = partnerMapper.selectById(partnerId);
+        if (partner != null) {
+            PartnerRankConfig rank = rankConfigMapper.selectById(
+                    partner.getRankCode() == null ? "BRONZE" : partner.getRankCode());
+            if (rank != null && rank.getMaxActiveClaims() != null) {
+                Long activeCount = currentAssignMapper.selectCount(
+                        new LambdaQueryWrapper<CustomerAssignmentCurrent>().eq(CustomerAssignmentCurrent::getPartnerId, partnerId));
+                if (activeCount != null && activeCount >= rank.getMaxActiveClaims()) {
+                    throw BizException.conflict("已达到当前职级（" + rank.getRankName() + "）有效客户报备上限：" + rank.getMaxActiveClaims() + " 家");
+                }
+            }
         }
         String normalized = cryptoService.normalizeCompanyName(submittedName);
         String nameHmac = cryptoService.hmacHex(normalized);
