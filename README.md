@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="docs/assets/ejet-logo.svg" width="96" height="96" alt="EJET Partner Win-Win Logo" />
+  <img src="docs/assets/ejet-logo.png" width="320" alt="易捷渠道管理 EJET Channel Management" />
 </p>
 
-# EJET 渠道销售管理平台（EJET Partner）
+# EJET 渠道销售管理平台（易捷渠道管理 · EJET Partner）
 
-面向公司内部管理与外部一级渠道合作业务员的 B/S 销售管理平台。采用 **玻璃拟态（Glassmorphism）× 克莱因蓝（Klein Blue `#002FA7`）** 视觉语言，搭配寓意「合作共赢」的双翼交汇徽标。
+面向公司内部管理与外部一级渠道合作业务员的 B/S 销售管理平台。采用 **玻璃拟态（Glassmorphism）× 克莱因蓝（Klein Blue `#002FA7`）** 视觉语言，全局采用「易捷渠道管理」品牌协同标志。
 
 ## 核心特性
 
-- **克莱因蓝玻璃拟态 UI & 合作共赢 Logo**：双端（`admin-web` 管理台 + `partner-web` PC/H5 门户）统一采用通透毛玻璃卡片、克莱因蓝氛围渐变、等宽人民币数字（`tabular-nums`）及自研「合作共赢」矢量徽标（[ejet-logo.svg](docs/assets/ejet-logo.svg)）。
+- **克莱因蓝玻璃拟态 UI & 全局官方 Logo**：双端（`admin-web` 管理台 + `partner-web` PC/H5 门户）统一采用通透毛玻璃卡片、克莱因蓝氛围渐变、等宽人民币数字（`tabular-nums`）及「易捷渠道管理」官方标志（[ejet-logo.png](docs/assets/ejet-logo.png)）。
 - **严格数据隔离与服务端权限**：基于 Sa-Token + 记录级权限拦截，业务员 `partner_id` 仅从服务端已验签会话提取，禁止跨伙伴访问客户、订单、附件、统计及导出；业务员 DTO 严禁包含内部成本与毛利。
 - **客户报备保护与归属历史**：规范化名称 + 受控密钥 HMAC-SHA256 查重（冲突时不泄露已有归属人及交易细节）；审批事务行锁防并发重复批准；归属转移保留完整历史，已确认订单佣金按原快照归属。
 - **订单快照与精准佣金核算**：6 级优先级佣金规则引擎，确认订单即锁定伙伴快照、计提基数与费率；全程 `BigDecimal` + `DECIMAL(18,2)` / `DECIMAL(9,6)` + `HALF_UP`，按分期净回款累计差额释放佣金，无浮点误差与重复计提。

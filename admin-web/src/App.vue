@@ -4,11 +4,8 @@
     <WinWinTechBg />
     <div class="glass-panel-strong login-card">
       <div class="brand-head">
-        <img src="/ejet-logo.svg" alt="EJET Logo" class="brand-logo" />
-        <div>
-          <h1>EJET 渠道销售管理中心</h1>
-          <p class="subtitle">合作共赢 · 透明结算 · 严密隔离</p>
-        </div>
+        <img src="/ejet-logo.png" alt="易捷渠道管理" class="brand-logo" />
+        <p class="subtitle">公司管理中心 · 合作共赢 · 透明结算 · 严密隔离</p>
       </div>
 
       <el-form :model="loginForm" @submit.prevent="doLogin" label-position="top">
@@ -30,11 +27,7 @@
   <div v-else class="admin-shell">
     <aside class="sidebar glass-panel">
       <div class="side-brand">
-        <img src="/ejet-logo.svg" alt="EJET" class="side-logo" />
-        <div>
-          <div class="side-title">EJET Partner</div>
-          <div class="side-sub">渠道管理中心</div>
-        </div>
+        <img src="/ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
       </div>
       <nav class="nav-list">
         <button
@@ -811,23 +804,20 @@ onMounted(() => {
 }
 .brand-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 24px;
+  text-align: center;
+  gap: 8px;
+  margin-bottom: 22px;
 }
 .brand-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(0, 47, 167, 0.25);
-}
-.brand-head h1 {
-  margin: 0;
-  font-size: 20px;
-  color: #001d6c;
+  height: 54px;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
 }
 .subtitle {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 13px;
   color: #475569;
 }
@@ -859,13 +849,15 @@ onMounted(() => {
 .side-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 8px 18px;
+  justify-content: center;
+  padding: 4px 6px 16px;
   border-bottom: 1px solid rgba(0, 47, 167, 0.1);
 }
 .side-logo {
-  width: 40px;
-  height: 40px;
+  height: 42px;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
 }
 .side-title {
   font-weight: 800;

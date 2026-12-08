@@ -4,11 +4,8 @@
     <WinWinTechBg />
     <div class="glass-card login-box">
       <div class="brand-row">
-        <img src="/ejet-logo.svg" alt="EJET Logo" class="logo-img" />
-        <div>
-          <h1>EJET 渠道合伙人</h1>
-          <p>合作共赢 · 客户保障 · 佣金透明</p>
-        </div>
+        <img src="/ejet-logo.png" alt="易捷渠道管理" class="logo-img" />
+        <p>渠道合伙人工作台 · 合作共赢 · 客户保障 · 佣金透明</p>
       </div>
 
       <van-form @submit="doLogin">
@@ -31,11 +28,8 @@
     <!-- PC Left Sidebar -->
     <aside class="pc-sidebar glass-card">
       <div class="side-head">
-        <img src="/ejet-logo.svg" alt="EJET" class="side-logo" />
-        <div>
-          <div class="side-name">EJET 渠道合伙人</div>
-          <div class="side-sub">{{ user?.displayName }}</div>
-        </div>
+        <img src="/ejet-logo.png" alt="易捷渠道管理" class="side-logo" />
+        <div class="side-sub">{{ user?.displayName }}</div>
       </div>
       <nav class="side-nav">
         <button
@@ -55,11 +49,8 @@
       <!-- Mobile Top Header -->
       <header class="mobile-top glass-card">
         <div class="mobile-brand">
-          <img src="/ejet-logo.svg" alt="EJET" class="mini-logo" />
-          <div>
-            <div class="mini-title">EJET 渠道合伙人</div>
-            <div class="mini-sub">欢迎回来，{{ user?.displayName }}</div>
-          </div>
+          <img src="/ejet-logo.png" alt="易捷渠道管理" class="mini-logo" />
+          <div class="mini-sub">{{ user?.displayName }}</div>
         </div>
         <van-button size="mini" round plain type="primary" @click="hideAmount = !hideAmount">
           {{ hideAmount ? '显示金额' : '隐藏金额' }}
@@ -488,23 +479,20 @@ onMounted(() => {
 }
 .brand-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 22px;
+  text-align: center;
+  gap: 8px;
+  margin-bottom: 20px;
 }
 .logo-img {
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
-  box-shadow: 0 8px 20px rgba(0, 47, 167, 0.25);
-}
-.brand-row h1 {
-  margin: 0;
-  font-size: 20px;
-  color: #001d6c;
+  height: 50px;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
 }
 .brand-row p {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 12px;
   color: #475569;
 }
@@ -539,13 +527,18 @@ onMounted(() => {
 }
 .side-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 16px;
+  gap: 6px;
+  padding-bottom: 14px;
   border-bottom: 1px solid rgba(0, 47, 167, 0.1);
 }
-.side-logo { width: 38px; height: 38px; }
-.side-name { font-weight: 800; color: #002fa7; font-size: 15px; }
+.side-logo {
+  height: 38px;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
+}
 .side-sub { font-size: 12px; color: #64748b; }
 .side-nav {
   display: flex;
@@ -714,7 +707,7 @@ onMounted(() => {
     margin-bottom: 12px;
   }
   .mobile-brand { display: flex; align-items: center; gap: 10px; }
-  .mini-logo { width: 32px; height: 32px; }
+  .mini-logo { height: 30px; width: auto; object-fit: contain; }
   .mini-title { font-weight: 800; font-size: 14px; color: #002fa7; }
   .mini-sub { font-size: 11px; color: #64748b; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
