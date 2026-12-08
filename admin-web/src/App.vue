@@ -1,6 +1,7 @@
 <template>
   <!-- Login Screen -->
   <div v-if="!token" class="login-wrap">
+    <WinWinTechBg />
     <div class="glass-panel-strong login-card">
       <div class="brand-head">
         <img src="/ejet-logo.svg" alt="EJET Logo" class="brand-logo" />
@@ -452,6 +453,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api, { fmtMoney } from './api/client'
+import WinWinTechBg from './components/WinWinTechBg.vue'
 
 const token = ref(localStorage.getItem('ejet_admin_token') || '')
 const user = ref<any>(JSON.parse(localStorage.getItem('ejet_admin_user') || 'null'))
@@ -734,6 +736,8 @@ onMounted(() => {
   padding: 24px;
 }
 .login-card {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 430px;
   padding: 36px 32px;

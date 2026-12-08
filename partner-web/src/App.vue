@@ -1,6 +1,7 @@
 <template>
   <!-- Login View -->
   <div v-if="!token" class="login-page">
+    <WinWinTechBg />
     <div class="glass-card login-box">
       <div class="brand-row">
         <img src="/ejet-logo.svg" alt="EJET Logo" class="logo-img" />
@@ -291,6 +292,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { showSuccessToast, showFailToast } from 'vant'
 import api, { fmtMoney } from './api/client'
+import WinWinTechBg from './components/WinWinTechBg.vue'
 
 const token = ref(localStorage.getItem('ejet_partner_token') || '')
 const user = ref<any>(JSON.parse(localStorage.getItem('ejet_partner_user') || 'null'))
@@ -433,6 +435,8 @@ onMounted(() => {
   padding: 20px;
 }
 .login-box {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 400px;
   padding: 28px 22px;
