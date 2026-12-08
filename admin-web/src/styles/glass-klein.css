@@ -96,6 +96,30 @@ html, body, #app {
 .chart-card,
 .panel-box {
   position: relative;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, box-shadow;
+}
+
+.kpi-card:hover,
+.chart-card:hover,
+.panel-box:hover {
+  transform: translateY(-6px) scale(1.008) !important;
+  box-shadow:
+    0 22px 44px -10px rgba(0, 47, 167, 0.2),
+    0 10px 20px -6px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  z-index: 4;
+}
+
+.klein-gradient-card.kpi-card:hover {
+  transform: translateY(-6px) scale(1.012) !important;
+  box-shadow:
+    0 26px 52px -10px rgba(0, 47, 167, 0.42),
+    0 10px 24px -6px rgba(8, 207, 142, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  z-index: 4;
 }
 
 .kpi-card::before,
