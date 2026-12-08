@@ -272,6 +272,15 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
 
   if (method === 'get' && path === '/admin/customers') return ok(config, state.customers)
   if (method === 'post' && /\/admin\/customers\/\d+\/transfer/.test(path)) return ok(config, { transferred: true })
+  if (method === 'post' && /\/admin\/customers\/\d+\/promote-opp/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const c = state.customers.find((x) => x.id === id)
+    if (c) c.protectionStage = 'OPP_PROTECTED'
+    return ok(config, c)
+  }
+  if (method === 'post' && /\/admin\/payees\/\d+\/verify/.test(path)) {
+    return ok(config, { status: body.approve ? 'VERIFIED' : 'REJECTED' })
+  }
 
   if (method === 'get' && path === '/admin/categories') return ok(config, state.categories)
   if (method === 'post' && path === '/admin/categories') {
@@ -319,6 +328,12 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
   if (method === 'post' && path === '/admin/products') {
     state.products.push({ id: Date.now(), ...body, status: 'ACTIVE' })
     return ok(config, { created: true })
+  }
+  if (method === 'put' && /^\/admin\/products\/\d+$/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const prod = state.products.find((x) => x.id === id)
+    if (prod) Object.assign(prod, body)
+    return ok(config, prod)
   }
   if (method === 'get' && path === '/admin/rules') return ok(config, state.rules)
   if (method === 'post' && path === '/admin/rules') {

@@ -320,12 +320,29 @@
         <div class="glass-panel panel-box">
           <h3 class="box-title">正式客户与当前归属</h3>
           <el-table :data="customers" size="small">
-            <el-table-column prop="customerCode" label="客户编号" width="170" />
-            <el-table-column prop="legalName" label="客户名称" />
-            <el-table-column prop="industry" label="行业" width="110" />
-            <el-table-column prop="partnerId" label="当前归属伙伴ID" width="130" />
-            <el-table-column label="操作" width="130">
+            <el-table-column prop="customerCode" label="客户编号" width="150" />
+            <el-table-column prop="legalName" label="客户名称" min-width="180" />
+            <el-table-column prop="industry" label="行业" width="100" />
+            <el-table-column prop="partnerId" label="归属伙伴ID" width="100" />
+            <el-table-column label="保护阶段" width="120">
               <template #default="{ row }">
+                <el-tag size="small" type="primary" effect="plain" :title="zhTip(row.protectionStage || row.status || 'ACTIVE')">
+                  {{ zhLabel(row.protectionStage || row.status || 'ACTIVE') }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="215">
+              <template #default="{ row }">
+                <el-button
+                  v-if="row.protectionStage === 'LEAD_PROTECTED'"
+                  size="small"
+                  type="primary"
+                  link
+                  @click="promoteCustomerOpp(row)"
+                  title="将线索客户升级为商机保护期（延长独占保护）"
+                >
+                  转商机保护
+                </el-button>
                 <el-button size="small" plain @click="transferCustomerPrompt(row)" title="将该客户归属转移给另一位伙伴（历史已确认订单佣金不变）">归属转移</el-button>
               </template>
             </el-table-column>
@@ -434,7 +451,7 @@
         <div class="glass-panel panel-box">
           <div class="box-head">
             <h3 class="box-title">产品与解决方案目录（成本独立授权）</h3>
-            <el-button type="primary" size="small" @click="productDialog = true" title="新增产品或解决方案并配置所属类别、对外售价与内部成本">新增产品</el-button>
+            <el-button type="primary" size="small" @click="openProductDialog()" title="新增产品或解决方案并配置所属类别、对外售价与内部成本">新增产品</el-button>
           </div>
           <el-table :data="products" size="small">
             <el-table-column prop="sku" label="产品编码" width="135" />
@@ -458,6 +475,11 @@
                 <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'info'" :title="zhTip(row.status)">
                   {{ zhLabel(row.status) }}
                 </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="90">
+              <template #default="{ row }">
+                <el-button size="small" type="primary" link @click="openProductDialog(row)" title="编辑产品名称、类别、售价与内部成本">编辑</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -942,12 +964,20 @@
 
             <div class="sub-sec-title">已登记收款账户（脱敏展示）</div>
             <el-table :data="partnerDetail.payees || []" size="small" empty-text="暂无收款账户">
-              <el-table-column prop="holder" label="户名" width="110" />
-              <el-table-column prop="bank" label="开户行" width="150" />
+              <el-table-column prop="holder" label="户名" width="100" />
+              <el-table-column prop="bank" label="开户行" width="140" />
               <el-table-column prop="accountMasked" label="卡号（脱敏）" />
-              <el-table-column label="审核状态" width="105">
+              <el-table-column label="审核状态" width="100">
                 <template #default="{ row }">
-                  <el-tag size="small" type="success" :title="zhTip(row.status)">{{ zhLabel(row.status) }}</el-tag>
+                  <el-tag size="small" :type="row.status === 'VERIFIED' ? 'success' : 'warning'" :title="zhTip(row.status)">{{ zhLabel(row.status) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="120">
+                <template #default="{ row }">
+                  <template v-if="row.status !== 'VERIFIED'">
+                    <el-button size="small" type="success" link @click="verifyPayee(row.id, true)">核验通过</el-button>
+                    <el-button size="small" type="danger" link @click="verifyPayee(row.id, false)">驳回</el-button>
+                  </template>
                 </template>
               </el-table-column>
             </el-table>
@@ -956,9 +986,9 @@
       </div>
     </el-drawer>
 
-    <el-dialog v-model="productDialog" title="新增产品" width="500px">
+    <el-dialog v-model="productDialog" :title="productForm.id ? '编辑产品信息' : '新增产品'" width="500px">
       <el-form :model="productForm" label-width="96px">
-        <el-form-item label="产品编码"><el-input v-model="productForm.sku" placeholder="如：EJET-XC-005" /></el-form-item>
+        <el-form-item label="产品编码"><el-input v-model="productForm.sku" :disabled="Boolean(productForm.id)" placeholder="如：EJET-XC-005" /></el-form-item>
         <el-form-item label="产品名称"><el-input v-model="productForm.name" placeholder="请输入产品或解决方案全称" /></el-form-item>
         <el-form-item label="产品类别">
           <el-select v-model="productForm.categoryId" placeholder="请选择产品类别" style="width:100%">
@@ -971,7 +1001,7 @@
       </el-form>
       <template #footer>
         <el-button @click="productDialog = false">取消</el-button>
-        <el-button type="primary" @click="createProduct">确认新增</el-button>
+        <el-button type="primary" @click="saveProduct">{{ productForm.id ? '保存修改' : '确认新增' }}</el-button>
       </template>
     </el-dialog>
 
@@ -1191,7 +1221,7 @@ const partnerForm = ref({
   referrerPartnerId: undefined as number | undefined
 })
 const productDialog = ref(false)
-const productForm = ref({ sku: '', name: '', categoryId: 1, unit: '套', externalPrice: 10000, internalCost: 5000 })
+const productForm = ref({ id: 0, sku: '', name: '', categoryId: 1, unit: '套', externalPrice: 10000, internalCost: 5000 })
 const categoryDialog = ref(false)
 const categoryForm = ref({ id: 0, name: '', sortOrder: 10 })
 const rankDialog = ref(false)
@@ -1444,10 +1474,58 @@ async function transferCustomerPrompt(row: any) {
   } catch (e: any) { ElMessage.error(e.message) }
 }
 
-async function createProduct() {
+async function promoteCustomerOpp(row: any) {
   try {
-    await api.post('/admin/products', productForm.value)
-    ElMessage.success('产品已新增')
+    await api.post(`/admin/customers/${row.id}/promote-opp`, { days: 180, reason: '管理员确认升级商机保护期' })
+    ElMessage.success('已升级为商机保护期')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function verifyPayee(id: number, approve: boolean) {
+  try {
+    await api.post(`/admin/payees/${id}/verify`, { approve, reason: approve ? '财务实名核验通过' : '收款信息有误驳回' })
+    ElMessage.success(approve ? '收款账户已核验通过' : '收款账户已驳回')
+    if (partnerDetail.value?.partner?.id) {
+      await openPartnerDetail(partnerDetail.value.partner.id)
+    }
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+function openProductDialog(row?: any) {
+  if (row) {
+    productForm.value = {
+      id: row.id,
+      sku: row.sku || '',
+      name: row.name || '',
+      categoryId: row.categoryId || categories.value[0]?.id || 1,
+      unit: row.unit || '套',
+      externalPrice: Number(row.externalPrice ?? 0),
+      internalCost: Number(row.internalCost ?? 0)
+    }
+  } else {
+    productForm.value = {
+      id: 0,
+      sku: '',
+      name: '',
+      categoryId: categories.value[0]?.id || 1,
+      unit: '套',
+      externalPrice: 10000,
+      internalCost: 5000
+    }
+  }
+  productDialog.value = true
+}
+
+async function saveProduct() {
+  try {
+    if (productForm.value.id) {
+      await api.put(`/admin/products/${productForm.value.id}`, productForm.value)
+      ElMessage.success('产品信息已更新')
+    } else {
+      await api.post('/admin/products', productForm.value)
+      ElMessage.success('产品已新增')
+    }
     productDialog.value = false
     await refreshCurrent()
   } catch (e: any) { ElMessage.error(e.message) }

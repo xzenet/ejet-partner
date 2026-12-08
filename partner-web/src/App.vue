@@ -193,10 +193,23 @@
         <div class="glass-card quick-box">
           <div class="section-title">快捷服务</div>
           <div class="quick-grid">
-            <button class="quick-btn" @click="switchTab('customers')">客户报备</button>
-            <button class="quick-btn" @click="switchTab('products')">产品中心</button>
-            <button class="quick-btn" @click="switchTab('earnings')">申请提现</button>
-            <button class="quick-btn" @click="exportCsv">导出对账单</button>
+            <button class="quick-btn" @click="switchTab('customers')" title="提交新客户与项目报备">客户报备</button>
+            <button class="quick-btn" @click="switchTab('products')" title="查看主推产品与适用佣金费率">产品中心</button>
+            <button class="quick-btn" @click="switchTab('earnings')" title="申请线下银行提现">申请提现</button>
+            <button class="quick-btn" @click="exportCsv" title="导出个人佣金对账单 CSV 文件">导出对账单</button>
+          </div>
+        </div>
+
+        <div v-if="notifications.length" class="glass-card card-pad">
+          <div class="section-title">消息通知（{{ notifications.filter((n: any) => !n.readFlag).length }} 条未读）</div>
+          <div v-for="n in notifications" :key="n.id" class="info-card">
+            <div class="ic-head">
+              <strong>{{ n.title }}</strong>
+              <van-button v-if="!n.readFlag" size="mini" plain type="primary" @click="markNotifRead(n)">标为已读</van-button>
+              <van-tag v-else type="default" plain>已读</van-tag>
+            </div>
+            <div class="ic-meta">{{ n.content }}</div>
+            <div class="ic-meta">{{ n.createdAt }}</div>
           </div>
         </div>
       </section>
@@ -240,9 +253,12 @@
           <div v-for="c in customers" :key="c.id" class="info-card">
             <div class="ic-head">
               <strong>{{ c.legalName }}</strong>
-              <van-tag type="primary" plain :title="zhTip(c.status)">{{ zhLabel(c.status) }}</van-tag>
+              <van-tag type="primary" plain :title="zhTip(c.protectionStage || c.status)">{{ zhLabel(c.protectionStage || c.status) }}</van-tag>
             </div>
             <div class="ic-meta">{{ c.customerCode }} · {{ c.industry || '通用行业' }} · {{ c.region || '—' }}</div>
+            <div v-if="(c.protectionStage || c.status) !== 'DEAL_BOUND'" style="margin-top:8px;">
+              <van-button size="mini" round plain type="primary" @click="renewProtection(c.id)" title="延长该客户的独占保护期，避免超期释放公海">申请续期保护</van-button>
+            </div>
           </div>
         </div>
 
@@ -374,7 +390,9 @@
       <section v-if="activeTab === 'products'" class="stack">
         <div class="glass-card card-pad">
           <div class="section-title">产品与解决方案资料中心</div>
-          <div v-for="p in products" :key="p.id" class="info-card">
+          <van-field v-model="productKeyword" placeholder="搜索产品名称、编码或标签..." clearable style="margin-bottom:10px;border-radius:10px;" />
+          <van-empty v-if="!filteredProducts.length" description="未找到匹配的产品" />
+          <div v-for="p in filteredProducts" :key="p.id" class="info-card">
             <div class="ic-head">
               <strong>{{ p.name }}</strong>
               <van-tag type="primary" plain v-if="p.applicableRate !== null && p.applicableRate !== undefined" title="按当前生效佣金规则为您匹配的适用费率">
@@ -402,6 +420,18 @@
             </div>
             <div class="ic-meta">户名：{{ p.holder || p.accountName }} · 账号：{{ p.accountMasked || p.accountNoMasked }}</div>
           </div>
+        </div>
+
+        <div class="glass-card card-pad">
+          <div class="section-title">新增收款银行账户（提交后由财务核验）</div>
+          <van-form @submit="addPayee">
+            <van-field v-model="payeeForm.holder" label="开户户名" placeholder="请输入收款人姓名或公司全称" required />
+            <van-field v-model="payeeForm.bank" label="开户银行" placeholder="如：中国工商银行上海分行" required />
+            <van-field v-model="payeeForm.account" label="银行卡号" placeholder="请输入完整收款卡号（AES 加密存储）" required />
+            <div style="margin-top: 12px;">
+              <van-button round block type="primary" native-type="submit" title="提交新收款银行账户供财务实名核验">提交收款账户</van-button>
+            </div>
+          </van-form>
           <div style="margin-top:16px;">
             <van-button round block plain type="danger" @click="doLogout" title="退出当前渠道伙伴账号">退出当前账号</van-button>
           </div>
@@ -463,6 +493,16 @@ const withdrawals = ref<any[]>([])
 const journals = ref<any[]>([])
 const products = ref<any[]>([])
 const payees = ref<any[]>([])
+const notifications = ref<any[]>([])
+const productKeyword = ref('')
+const filteredProducts = computed(() => {
+  const kw = productKeyword.value.trim().toLowerCase()
+  if (!kw) return products.value
+  return products.value.filter((p: any) =>
+    `${p.name || ''} ${p.sku || ''} ${p.spec || ''} ${p.tags || ''}`.toLowerCase().includes(kw)
+  )
+})
+const payeeForm = ref({ holder: '', bank: '', account: '' })
 const verifiedPayees = computed(() => payees.value.filter((p) => p.status === 'VERIFIED'))
 
 const claimForm = ref({
@@ -537,6 +577,7 @@ async function loadAll() {
   try {
     dash.value = (await api.get('/partner/dashboard') as any).data
     incentive.value = (await api.get('/partner/incentives') as any).data
+    try { notifications.value = (await api.get('/partner/notifications') as any).data || [] } catch {}
     if (activeTab.value === 'customers') {
       customers.value = (await api.get('/partner/customers') as any).data
       claims.value = (await api.get('/partner/claims') as any).data
@@ -557,6 +598,30 @@ async function loadAll() {
   } catch (e: any) {
     showFailToast(e.message)
   }
+}
+
+async function markNotifRead(n: any) {
+  try {
+    await api.post(`/partner/notifications/${n.id}/read`)
+    n.readFlag = 1
+  } catch (e: any) { showFailToast(e.message) }
+}
+
+async function renewProtection(customerId: number) {
+  try {
+    await api.post(`/partner/customers/${customerId}/renew-protection`, { extendDays: 30, reason: '伙伴持续跟进申请延长保护期' })
+    showSuccessToast('保护期已申请延长 30 天')
+    await loadAll()
+  } catch (e: any) { showFailToast(e.message) }
+}
+
+async function addPayee() {
+  try {
+    await api.post('/partner/payees', payeeForm.value)
+    showSuccessToast('收款银行账户已提交，等待财务实名核验')
+    payeeForm.value = { holder: '', bank: '', account: '' }
+    await loadAll()
+  } catch (e: any) { showFailToast(e.message) }
 }
 
 async function submitClaim() {
@@ -606,7 +671,29 @@ async function cancelWithdrawal(id: number) {
   } catch (e: any) { showFailToast(e.message) }
 }
 
-function exportCsv() {
+async function exportCsv() {
+  if (import.meta.env.VITE_DEMO_MODE === 'true') {
+    const list = journals.value.length ? journals.value : ((await api.get('/partner/commissions') as any).data || [])
+    const rows = [
+      ['账本流水号', '业务类型', '金额(元)', '时间', '备注'],
+      ...list.map((j: any) => [
+        j.journalNo || '',
+        zhLabel(j.eventType || j.bizType),
+        String(j.amount ?? ''),
+        j.occurredAt || j.createdAt || '',
+        j.reason || j.remark || ''
+      ])
+    ]
+    const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `ejet_commission_statement_${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+    showSuccessToast('对账单 CSV 已生成下载')
+    return
+  }
   window.open('/api/v1/partner/commissions/export', '_blank')
 }
 

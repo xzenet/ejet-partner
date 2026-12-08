@@ -165,6 +165,34 @@ export async function partnerDemoAdapter(config: InternalAxiosRequestConfig): Pr
   if (method === 'get' && path === '/partner/commissions') return ok(config, state.journals)
   if (method === 'get' && path === '/partner/products') return ok(config, state.products)
   if (method === 'get' && path === '/partner/payees') return ok(config, state.payees)
+  if (method === 'post' && path === '/partner/payees') {
+    const raw = String(body.account || '').trim()
+    const masked = raw.length >= 8 ? raw.slice(0, 4) + ' **** **** ' + raw.slice(-4) : '****'
+    const p = {
+      id: Date.now(),
+      accountName: body.holder || '新户名',
+      holder: body.holder || '新户名',
+      bankName: body.bank || '中国银行',
+      bank: body.bank || '中国银行',
+      accountNoMasked: masked,
+      accountMasked: masked,
+      status: 'PENDING'
+    }
+    state.payees.unshift(p)
+    return ok(config, p)
+  }
+  if (method === 'post' && /\/partner\/customers\/\d+\/renew-protection/.test(path)) {
+    return ok(config, { renewed: true })
+  }
+  if (method === 'get' && path === '/partner/notifications') {
+    return ok(config, [
+      { id: 1, title: '佣金已释放到账', content: '订单 ORD-20261201-001 客户回款确认，按比例释放佣金 ¥24,000.00', readFlag: 0, createdAt: '2026-12-06 09:05:00' },
+      { id: 2, title: '一级培育服务费发放', content: '您直推培育的伙伴李思齐完成回款，公司激励池已发放服务费 ¥2,700.00', readFlag: 0, createdAt: '2026-12-05 11:15:00' }
+    ])
+  }
+  if (method === 'post' && /\/partner\/notifications\/\d+\/read/.test(path)) {
+    return ok(config, { read: true })
+  }
 
   return ok(config, {})
 }
