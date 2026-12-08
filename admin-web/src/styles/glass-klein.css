@@ -130,9 +130,10 @@ html, body, #app {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  opacity: 0.78;
-  animation: ejetBorderOrbit 5.8s linear infinite;
-  transition: opacity 0.25s ease;
+  opacity: 0;
+  animation: ejetBorderOrbit 4.2s linear infinite;
+  animation-play-state: paused;
+  transition: opacity 0.28s ease;
 }
 
 .klein-gradient-card.kpi-card::before {
@@ -151,13 +152,15 @@ html, body, #app {
     rgba(255, 255, 255, 0.92) 344deg,
     transparent 360deg
   );
-  opacity: 0.92;
+  opacity: 0;
 }
 
 .kpi-card:hover::before,
 .chart-card:hover::before,
-.panel-box:hover::before {
+.panel-box:hover::before,
+.klein-gradient-card.kpi-card:hover::before {
   opacity: 1;
+  animation-play-state: running;
 }
 
 .kpi-card:nth-child(2)::before,
