@@ -1,0 +1,19 @@
+EJET Partner (EJET 渠道销售管理平台)
+Copyright (C) 2026 EJET / xzenet. All Rights Reserved.
+
+本软件遵循 GNU Affero General Public License v3.0 (GNU AGPL-3.0) 开源协议发布，
+并依据 AGPL-3.0 第 7(b) 条附加以下版权与署名保留声明：
+
+1. 强制开源与贡献回馈义务（Copyleft / Network Use）：
+   任何个人、团队或企业在使用、修改、二次开发本软件，或通过网络（包括但不限于 B/S
+   Web 服务、SaaS、私有化线上平台）向用户提供基于本软件修改版本的服务时，必须依据
+   AGPL-3.0 协议向接收者及社区完整公开并上传/提供全部对应修改后的源代码，且衍生作品
+   须继续采用 AGPL-3.0 协议发布。
+
+2. 严禁去除版权与归属标识（Attribution Preservation）：
+   在源代码、构建产物、文档、登录页及系统界面中，严禁删除、隐藏、遮挡或篡改原有的
+   EJET 版权声明、作者署名、LICENSE 及本 NOTICE 文件。
+
+3. 商业闭源授权说明：
+   如您希望在不公开修改源代码或移除/替换版权标识的情况下进行商业闭源使用，请提前联系
+   版权方（xzenet / EJET）获取书面商业授权许可。

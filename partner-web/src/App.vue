@@ -22,7 +22,7 @@
           </van-button>
         </div>
       </van-form>
-      <div class="login-note">仅展示本人归属客户与个人佣金 · 严密数据隔离</div>
+      <div class="login-note">© 2026 EJET Partner · GNU AGPL-3.0 · 仅展示本人归属数据 · 保留版权标识</div>
     </div>
   </div>
 

@@ -57,6 +57,11 @@ cd partner-web && npm install && npm run dev
 
 详细文档见：[PRD](docs/PRD.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [ERD](docs/ERD.md) · [PERMISSIONS](docs/PERMISSIONS.md) · [API](docs/API.md) · [ACCEPTANCE](docs/ACCEPTANCE.md) · [USER_MANUAL](docs/USER_MANUAL.md) · [DEV_STATUS](DEV_STATUS.md)
 
-## License
+## 开源协议与版权声明（GNU AGPL-3.0）
 
-MIT License · 详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目采用 **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)** 协议开源，详见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+- **修改必须开源回馈**：任何使用、修改、二次开发或以 B/S 网络服务形式部署修改版的主体，必须依据 AGPL-3.0 协议公开并上传全部修改后的源代码，衍生作品须继续采用 AGPL-3.0 发布。
+- **严禁去除版权标识**：源代码、文档、登录页及界面中的 **EJET 版权声明、署名、`LICENSE` 与 `NOTICE` 文件均不得删除、隐藏或篡改**。
+- **商业闭源授权**：如需闭源二次开发或定制去版权，请联系版权方（`xzenet / EJET`）获取书面商业授权。
+

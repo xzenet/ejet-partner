@@ -22,7 +22,7 @@
           登录管理后台
         </el-button>
       </el-form>
-      <div class="login-foot">EJET Partner Management System · Klein Glass UI</div>
+      <div class="login-foot">© 2026 EJET Partner · GNU AGPL-3.0 · 保留版权标识，修改须开源回馈</div>
     </div>
   </div>
 
