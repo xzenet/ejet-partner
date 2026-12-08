@@ -709,10 +709,30 @@
               <van-button round block type="primary" native-type="submit">提交收款账户</van-button>
             </div>
           </van-form>
+          <div style="margin-top:12px;">
+            <van-button round block plain type="primary" @click="switchTab('help')">观看教学演示视频与帮助手册</van-button>
+          </div>
+        </div>
+
+        <div class="glass-card card-pad">
+          <div class="section-title">修改登录密码</div>
+          <van-form @submit="changePassword">
+            <van-field v-model="pwdForm.oldPassword" type="password" label="当前密码" placeholder="请输入当前密码" required />
+            <van-field v-model="pwdForm.newPassword" type="password" label="新密码" placeholder="至少 8 位安全密码" required />
+            <van-field v-model="pwdForm.confirmPassword" type="password" label="确认新密码" placeholder="请再次输入新密码" required />
+            <div style="margin-top: 12px;">
+              <van-button round block type="primary" native-type="submit">确认修改密码</van-button>
+            </div>
+          </van-form>
           <div style="margin-top:16px;">
             <van-button round block plain type="danger" @click="doLogout">退出当前账号</van-button>
           </div>
         </div>
+      </section>
+
+      <!-- 7. Tutorial Video & Help Center -->
+      <section v-if="activeTab === 'help'" class="stack">
+        <PartnerHelpCenter />
       </section>
 
       <!-- Shared Order Commission Timeline Popup -->
@@ -754,6 +774,7 @@ import { ref, computed, onMounted } from 'vue'
 import { showToast, showSuccessToast, showFailToast } from 'vant'
 import api, { fmtMoney } from './api/client'
 import WinWinTechBg from './components/WinWinTechBg.vue'
+import PartnerHelpCenter from './components/PartnerHelpCenter.vue'
 import { zhLabel, zhTip } from './utils/zhLabels'
 
 const logoDark = `${import.meta.env.BASE_URL}ejet-logo-dark.png`
@@ -771,18 +792,45 @@ const activeTab = ref('home')
 const homePanoTab = ref<'customers' | 'orders' | 'ledger' | 'claims' | 'team'>('customers')
 const earnPanoTab = ref<'journals' | 'withdrawals' | 'orders'>('journals')
 
+const pwdForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
+async function changePassword() {
+  if (!pwdForm.value.oldPassword || !pwdForm.value.newPassword) {
+    showFailToast('请输入当前密码与新密码')
+    return
+  }
+  if (pwdForm.value.newPassword.length < 8) {
+    showFailToast('新密码长度至少 8 位')
+    return
+  }
+  if (pwdForm.value.newPassword !== pwdForm.value.confirmPassword) {
+    showFailToast('两次输入的新密码不一致')
+    return
+  }
+  try {
+    await api.post('/auth/password', {
+      oldPassword: pwdForm.value.oldPassword,
+      newPassword: pwdForm.value.newPassword
+    })
+    showSuccessToast('密码修改成功')
+    pwdForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+  } catch (e: any) {
+    showFailToast(e.message || '修改密码失败')
+  }
+}
+
 function onForgotPassword() {
   showToast('请联系渠道运营管理员重置密码（技术支持 QQ: 26881858）')
 }
 const mobileNav = ref('home')
 
 const navTabs = [
-  { key: 'home', label: '工作台', tip: '查看当前可提现/待结算佣金、合伙人职级进度、报备额度及快捷入口' },
-  { key: 'customers', label: '客户与报备', tip: '提交新客户报备（隐私保护防撞单），查看名下归属客户与审批进度' },
-  { key: 'orders', label: '销售订单', tip: '查看名下客户已确认订单、回款进度与单笔订单佣金穿透明细' },
-  { key: 'earnings', label: '收益与提现', tip: '提交线下银行提现申请、查询提现进度与不可变复式佣金账本流水' },
-  { key: 'products', label: '产品资料中心', tip: '浏览主推产品与解决方案参考售价、适用佣金费率及演示资料' },
-  { key: 'profile', label: '个人中心', tip: '查看个人账号资料、已核验脱敏收款银行账户及安全退出' }
+  { key: 'home', label: '工作台' },
+  { key: 'customers', label: '客户与报备' },
+  { key: 'orders', label: '销售订单' },
+  { key: 'earnings', label: '收益与提现' },
+  { key: 'products', label: '产品资料中心' },
+  { key: 'profile', label: '个人中心' },
+  { key: 'help', label: '教学与帮助' }
 ]
 
 const dash = ref<any>({})

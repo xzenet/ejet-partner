@@ -124,7 +124,16 @@
             标准时区记账 · 北京时间业务日历 · 复式不可变佣金账本
           </span>
         </div>
-        <div class="top-actions">
+        <div class="top-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <el-button
+            v-if="['partners', 'orders', 'withdrawals', 'reconciliation'].includes(activeTab)"
+            size="small"
+            plain
+            type="success"
+            @click="exportCurrentCsv"
+          >导出 CSV</el-button>
+          <el-button size="small" plain @click="switchTab('help')">教学与帮助</el-button>
+          <el-button size="small" plain @click="openPwdDialog">修改密码</el-button>
           <el-button type="primary" plain size="small" @click="refreshCurrent">刷新数据</el-button>
         </div>
       </header>
@@ -689,9 +698,32 @@
           </el-table>
         </div>
       </section>
+
+      <!-- 8. Tutorial Video & Help Center -->
+      <section v-if="activeTab === 'help'">
+        <AdminHelpCenter />
+      </section>
     </main>
 
     <!-- Modals -->
+    <el-dialog v-model="pwdDialog" title="修改当前登录密码" width="440px">
+      <el-form :model="pwdForm" label-width="92px">
+        <el-form-item label="当前密码">
+          <el-input v-model="pwdForm.oldPassword" type="password" show-password placeholder="请输入当前登录密码" />
+        </el-form-item>
+        <el-form-item label="新密码">
+          <el-input v-model="pwdForm.newPassword" type="password" show-password placeholder="至少 8 位，建议含字母与数字" />
+        </el-form-item>
+        <el-form-item label="确认新密码">
+          <el-input v-model="pwdForm.confirmPassword" type="password" show-password placeholder="请再次输入新密码" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="pwdDialog = false">取消</el-button>
+        <el-button type="primary" @click="submitChangePassword">确认修改</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="partnerDialog" title="新建渠道伙伴" width="500px">
       <el-form :model="partnerForm" label-width="96px">
         <el-form-item label="登录账号">
@@ -1150,6 +1182,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import api, { fmtMoney } from './api/client'
 import WinWinTechBg from './components/WinWinTechBg.vue'
 import AdminDashboardCharts from './components/AdminDashboardCharts.vue'
+import AdminHelpCenter from './components/AdminHelpCenter.vue'
 import { zhLabel, zhTip, zhRoles } from './utils/zhLabels'
 
 const logoDark = `${import.meta.env.BASE_URL}ejet-logo-dark.png`
@@ -1164,18 +1197,91 @@ const rememberAccount = ref(true)
 const showPassword = ref(false)
 const activeTab = ref('dashboard')
 
+const pwdDialog = ref(false)
+const pwdForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
+function openPwdDialog() {
+  pwdForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+  pwdDialog.value = true
+}
+async function submitChangePassword() {
+  if (!pwdForm.value.oldPassword || !pwdForm.value.newPassword) {
+    ElMessage.warning('请填写当前密码与新密码')
+    return
+  }
+  if (pwdForm.value.newPassword.length < 8) {
+    ElMessage.warning('新密码长度至少为 8 位')
+    return
+  }
+  if (pwdForm.value.newPassword !== pwdForm.value.confirmPassword) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  try {
+    await api.post('/auth/password', {
+      oldPassword: pwdForm.value.oldPassword,
+      newPassword: pwdForm.value.newPassword
+    })
+    ElMessage.success('密码已修改，请妥善保管新密码')
+    pwdDialog.value = false
+  } catch (e: any) {
+    ElMessage.error(e.message || '修改密码失败')
+  }
+}
+
+function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const csv = '\uFEFF' + [headers, ...rows]
+    .map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `${filename}_${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(a.href)
+  ElMessage.success('CSV 报表已生成下载')
+}
+
+function exportCurrentCsv() {
+  if (activeTab.value === 'partners') {
+    downloadCsv(
+      'ejet_partners',
+      ['ID', '伙伴编码', '姓名/主体', '类型', '职级', '状态', '风控冻结'],
+      partners.value.map((p: any) => [p.id, p.code, p.displayName, zhLabel(p.type), zhLabel(p.rankCode), zhLabel(p.status), p.riskFrozen ? '是' : '否'])
+    )
+  } else if (activeTab.value === 'orders') {
+    downloadCsv(
+      'ejet_orders',
+      ['订单号', '项目名称', '客户', '渠道伙伴', '合同额', '已回款', '预计佣金', '状态'],
+      orders.value.map((o: any) => [o.orderNo, o.projectName || '', o.customerName || '', o.partnerName || '', o.grossAmount ?? o.totalAmount ?? 0, o.receivedAmount ?? 0, o.expectedCommission ?? 0, zhLabel(o.status)])
+    )
+  } else if (activeTab.value === 'withdrawals') {
+    downloadCsv(
+      'ejet_withdrawals',
+      ['提现单号', '渠道伙伴', '提现金额', '状态', '收款账户快照', '申请时间'],
+      withdrawals.value.map((w: any) => [w.withdrawalNo, w.partnerName || '', w.requestedAmount ?? w.amount ?? 0, zhLabel(w.state || w.status), w.accountSnapshotMasked || '', w.createdAt || ''])
+    )
+  } else if (activeTab.value === 'reconciliation') {
+    downloadCsv(
+      'ejet_ledger_journals',
+      ['流水号', '事件类型', '发生时间', '原因/摘要', '对账状态'],
+      reconJournals.value.map((j: any) => [j.journalNo, zhLabel(j.eventType || j.bizType), j.occurredAt || j.createdAt || '', j.reason || j.remark || '', j.reconciledFlag === 1 ? '已核对' : '未核对'])
+    )
+  }
+}
+
 function onForgotPassword() {
   ElMessage.info('请联系公司系统管理员重置密码，或联系技术支持 QQ: 26881858')
 }
 
 const navItems = [
-  { key: 'dashboard', label: '经营工作台', tip: '总览全平台销售额、回款、预计/可提现佣金、渠道业绩排行与待办队列' },
-  { key: 'partners', label: '渠道伙伴', tip: '管理外部渠道业务员/企业渠道商，支持查看全景档案、编辑资料、绑定一级引荐人与发放冲刺奖' },
-  { key: 'claims', label: '客户与报备', tip: '审批渠道提交的客户报备（HMAC防重防撞单），管理正式客户归属与转移' },
-  { key: 'products', label: '产品与规则', tip: '维护产品目录（含对外售价与内部成本）及 5 级优先级佣金规则版本' },
-  { key: 'orders', label: '订单与回款', tip: '创建并确认销售合同订单（确认即锁佣金快照），录入并由财务确认客户回款' },
-  { key: 'withdrawals', label: '结算与提现', tip: '生成并审批月度结算批次，执行提现双人复核（审付分离）与线下打款凭证登记' },
-  { key: 'reconciliation', label: '账本对账与审计', tip: '实时核验复式不可变佣金账本借贷平衡、财务逐笔勾对标记及全链路审计日志' }
+  { key: 'dashboard', label: '经营工作台' },
+  { key: 'partners', label: '渠道伙伴' },
+  { key: 'claims', label: '客户与报备' },
+  { key: 'products', label: '产品与规则' },
+  { key: 'orders', label: '订单与回款' },
+  { key: 'withdrawals', label: '结算与提现' },
+  { key: 'reconciliation', label: '账本对账与审计' },
+  { key: 'help', label: '教学与帮助' }
 ]
 const currentTitle = computed(() => navItems.find((i) => i.key === activeTab.value)?.label || '经营工作台')
 

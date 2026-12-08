@@ -142,6 +142,12 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
     })
   }
   if (method === 'post' && path === '/auth/logout') return ok(config, null)
+  if (method === 'post' && path === '/auth/password') {
+    if (!body.oldPassword || !body.newPassword || String(body.newPassword).length < 8) {
+      return fail(config, 400, '原密码不能为空且新密码长度不少于 8 位')
+    }
+    return ok(config, { updated: true })
+  }
 
   if (method === 'get' && path === '/admin/dashboard') {
     const totalSales = state.orders.reduce((s, o) => s + o.totalAmount, 0)
