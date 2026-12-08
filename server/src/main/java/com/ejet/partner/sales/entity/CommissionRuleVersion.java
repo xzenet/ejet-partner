@@ -15,8 +15,9 @@ public class CommissionRuleVersion {
     private Long id;
     private String ruleId;
     private Integer version;
-    private String scope; // ORDER_ITEM_SPECIAL, PARTNER_PRODUCT, PARTNER_CATEGORY, PARTNER_DEFAULT, CATEGORY_DEFAULT, PLATFORM_DEFAULT
+    private String scope; // PARTNER_PRODUCT, PARTNER_CATEGORY, PARTNER_DEFAULT, RANK_PRODUCT, RANK_CATEGORY, RANK_DEFAULT, CATEGORY_DEFAULT, PLATFORM_DEFAULT
     private Long partnerId;
+    private String rankCode; // NORMAL, BRONZE, SILVER, GOLD or custom rankCode
     private Long categoryId;
     private Long productId;
     private String categoryType; // PC_HARDWARE, CONSUMABLE, SOFTWARE, INTEGRATION

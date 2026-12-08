@@ -38,7 +38,7 @@ public class PartnerService {
 
     @Transactional
     public Partner createPartner(String username, String password, String displayName, String code, String type) {
-        return createPartner(username, password, displayName, code, type, "BRONZE", false, "ACTIVE", null);
+        return createPartner(username, password, displayName, code, type, "NORMAL", false, "ACTIVE", null);
     }
 
     @Transactional
@@ -66,7 +66,7 @@ public class PartnerService {
         p.setCode(code);
         p.setDisplayName(displayName);
         p.setType(type == null || type.isBlank() ? "INDIVIDUAL" : type.trim());
-        p.setRankCode(rankCode == null || rankCode.isBlank() ? "BRONZE" : rankCode.trim());
+        p.setRankCode(rankCode == null || rankCode.isBlank() ? "NORMAL" : rankCode.trim());
         p.setStatus(finalStatus);
         p.setRiskFrozen(Boolean.TRUE.equals(riskFrozen));
         if (referrerPartnerId != null && referrerPartnerId > 0) {

@@ -22,17 +22,34 @@ const state = {
     { id: 202, customerCode: 'CUST-DEMO-A2', legalName: '[DEMO] 星辰数字政务中心', industry: '政企服务', region: '杭州市', partnerId: 1, protectionStage: 'OPP_PROTECTED', status: 'ACTIVE' },
     { id: 203, customerCode: 'CUST-DEMO-B1', legalName: '[DEMO] 南方能源集团信息部', industry: '能源电力', region: '深圳市', partnerId: 2, protectionStage: 'DEAL_BOUND', status: 'ACTIVE' }
   ],
+  categories: [
+    { id: 1, name: '电脑硬件', sortOrder: 1, status: 'ACTIVE' },
+    { id: 2, name: '服务器', sortOrder: 2, status: 'ACTIVE' },
+    { id: 3, name: '软件', sortOrder: 3, status: 'ACTIVE' },
+    { id: 4, name: '系统集成', sortOrder: 4, status: 'ACTIVE' },
+    { id: 5, name: '广告', sortOrder: 5, status: 'ACTIVE' }
+  ],
+  ranks: [
+    { rankCode: 'NORMAL', rankName: '普通伙伴', minReceivedSales: 0, maxActiveClaims: 15, leadProtectDays: 30, oppProtectDays: 180, sortOrder: 1 },
+    { rankCode: 'BRONZE', rankName: '铜牌伙伴', minReceivedSales: 500000, maxActiveClaims: 30, leadProtectDays: 45, oppProtectDays: 240, sortOrder: 2 },
+    { rankCode: 'SILVER', rankName: '银牌伙伴', minReceivedSales: 1000000, maxActiveClaims: 60, leadProtectDays: 60, oppProtectDays: 300, sortOrder: 3 },
+    { rankCode: 'GOLD', rankName: '金牌伙伴', minReceivedSales: 2000000, maxActiveClaims: 120, leadProtectDays: 90, oppProtectDays: 365, sortOrder: 4 }
+  ],
   products: [
     { id: 1, sku: 'EJET-XC-001', name: '[DEMO] EJET 信创桌面终端 X1', categoryId: 1, unit: '台', externalPrice: 6000, internalCost: 4300, status: 'ACTIVE' },
     { id: 2, sku: 'EJET-SRV-002', name: '[DEMO] EJET AI 算力服务器 S8', categoryId: 2, unit: '台', externalPrice: 180000, internalCost: 138000, status: 'ACTIVE' },
-    { id: 3, sku: 'EJET-AI-004', name: '[DEMO] EJET 企业级 AI 智能体方案', categoryId: 3, unit: '套', externalPrice: 120000, internalCost: 52000, status: 'ACTIVE' },
-    { id: 4, sku: 'EJET-SW-003', name: '[DEMO] EJET 智能办公协同平台 V3', categoryId: 4, unit: '套', externalPrice: 40000, internalCost: 12000, status: 'ACTIVE' }
+    { id: 3, sku: 'EJET-SW-003', name: '[DEMO] EJET 智能办公协同平台 V3', categoryId: 3, unit: '套', externalPrice: 40000, internalCost: 12000, status: 'ACTIVE' },
+    { id: 4, sku: 'EJET-SI-004', name: '[DEMO] EJET 智慧园区系统集成方案', categoryId: 4, unit: '项', externalPrice: 320000, internalCost: 180000, status: 'ACTIVE' },
+    { id: 5, sku: 'EJET-AD-005', name: '[DEMO] EJET 政企全媒体广告投放包', categoryId: 5, unit: '期', externalPrice: 50000, internalCost: 22000, status: 'ACTIVE' }
   ],
   rules: [
-    { id: 1, ruleId: 'RULE-CAT-XC', code: 'RULE-CAT-XC', scope: 'CATEGORY_DEFAULT', categoryId: 1, rate: 0.03, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
-    { id: 2, ruleId: 'RULE-CAT-AI', code: 'RULE-CAT-AI', scope: 'CATEGORY_DEFAULT', categoryId: 3, rate: 0.1, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
-    { id: 3, ruleId: 'RULE-CAT-SW', code: 'RULE-CAT-SW', scope: 'CATEGORY_DEFAULT', categoryId: 4, rate: 0.1, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
-    { id: 4, ruleId: 'RULE-PLAT-DEF', code: 'RULE-PLAT-DEF', scope: 'PLATFORM_DEFAULT', categoryId: null, rate: 0.05, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' }
+    { id: 1, ruleId: 'RULE-GOLD-SW', code: 'RULE-GOLD-SW', scope: 'RANK_CATEGORY', partnerId: null, rankCode: 'GOLD', categoryId: 3, productId: null, rate: 0.15, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 2, ruleId: 'RULE-RANK-GOLD', code: 'RULE-RANK-GOLD', scope: 'RANK_DEFAULT', partnerId: null, rankCode: 'GOLD', categoryId: null, productId: null, rate: 0.10, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 3, ruleId: 'RULE-RANK-SILVER', code: 'RULE-RANK-SILVER', scope: 'RANK_DEFAULT', partnerId: null, rankCode: 'SILVER', categoryId: null, productId: null, rate: 0.08, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 4, ruleId: 'RULE-RANK-BRONZE', code: 'RULE-RANK-BRONZE', scope: 'RANK_DEFAULT', partnerId: null, rankCode: 'BRONZE', categoryId: null, productId: null, rate: 0.06, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 5, ruleId: 'RULE-CAT-HW', code: 'RULE-CAT-HW', scope: 'CATEGORY_DEFAULT', partnerId: null, rankCode: null, categoryId: 1, productId: null, rate: 0.03, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 6, ruleId: 'RULE-CAT-AD', code: 'RULE-CAT-AD', scope: 'CATEGORY_DEFAULT', partnerId: null, rankCode: null, categoryId: 5, productId: null, rate: 0.08, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' },
+    { id: 7, ruleId: 'RULE-PLAT-DEF', code: 'RULE-PLAT-DEF', scope: 'PLATFORM_DEFAULT', partnerId: null, rankCode: null, categoryId: null, productId: null, rate: 0.05, basisType: 'TAX_INCLUDED', calcMode: 'FIXED_RATE', status: 'PUBLISHED' }
   ],
   orders: [
     { id: 301, orderNo: 'ORD-20261201-001', customerId: 201, partnerId: 1, projectName: '华东智造 AI 算力扩容项目', grossAmount: 360000, totalAmount: 360000, receivedAmount: 240000, expectedCommission: 36000, status: 'CONFIRMED' },
@@ -224,6 +241,48 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
   if (method === 'get' && path === '/admin/customers') return ok(config, state.customers)
   if (method === 'post' && /\/admin\/customers\/\d+\/transfer/.test(path)) return ok(config, { transferred: true })
 
+  if (method === 'get' && path === '/admin/categories') return ok(config, state.categories)
+  if (method === 'post' && path === '/admin/categories') {
+    const nextId = state.categories.reduce((m, x) => Math.max(m, x.id), 0) + 1
+    const c = { id: nextId, name: body.name || '自定义类别', sortOrder: body.sortOrder ?? nextId, status: 'ACTIVE' }
+    state.categories.push(c)
+    return ok(config, c)
+  }
+  if (method === 'put' && /^\/admin\/categories\/\d+$/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const c = state.categories.find((x) => x.id === id)
+    if (c) {
+      if (body.name) c.name = body.name
+      if (body.sortOrder !== undefined) c.sortOrder = body.sortOrder
+      if (body.status) c.status = body.status
+    }
+    return ok(config, c)
+  }
+
+  if (method === 'get' && path === '/admin/incentives/ranks') return ok(config, state.ranks)
+  if (method === 'post' && path === '/admin/incentives/ranks') {
+    const code = String(body.rankCode || '').trim().toUpperCase()
+    if (!code) return fail(config, 400, '级别编码不能为空')
+    const existing = state.ranks.find((r) => r.rankCode === code)
+    if (existing) {
+      existing.rankName = body.rankName || existing.rankName
+      existing.minReceivedSales = Number(body.minReceivedSales ?? existing.minReceivedSales)
+      existing.maxActiveClaims = Number(body.maxActiveClaims ?? existing.maxActiveClaims)
+      return ok(config, existing)
+    }
+    const created = {
+      rankCode: code,
+      rankName: body.rankName || code,
+      minReceivedSales: Number(body.minReceivedSales ?? 0),
+      maxActiveClaims: Number(body.maxActiveClaims ?? 20),
+      leadProtectDays: Number(body.leadProtectDays ?? 30),
+      oppProtectDays: Number(body.oppProtectDays ?? 180),
+      sortOrder: state.ranks.length + 1
+    }
+    state.ranks.push(created)
+    return ok(config, created)
+  }
+
   if (method === 'get' && path === '/admin/products') return ok(config, state.products)
   if (method === 'post' && path === '/admin/products') {
     state.products.push({ id: Date.now(), ...body, status: 'ACTIVE' })
@@ -231,14 +290,26 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
   }
   if (method === 'get' && path === '/admin/rules') return ok(config, state.rules)
   if (method === 'post' && path === '/admin/rules') {
-    const code = 'RULE-NEW-' + (state.rules.length + 1)
-    state.rules.push({ id: Date.now(), ruleId: code, code, ...body, status: 'DRAFT' })
+    const code = 'RULE-CUSTOM-' + (state.rules.length + 1)
+    state.rules.unshift({ id: Date.now(), ruleId: code, code, ...body, status: 'DRAFT' })
     return ok(config, { created: true })
+  }
+  if (method === 'put' && /^\/admin\/rules\/\d+$/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const r = state.rules.find((x) => x.id === id)
+    if (r) Object.assign(r, body)
+    return ok(config, r)
   }
   if (method === 'post' && /\/admin\/rules\/\d+\/publish/.test(path)) {
     const id = Number(path.split('/')[3])
     const r = state.rules.find((x) => x.id === id)
     if (r) r.status = 'PUBLISHED'
+    return ok(config, r)
+  }
+  if (method === 'post' && /\/admin\/rules\/\d+\/retire/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const r = state.rules.find((x) => x.id === id)
+    if (r) r.status = 'RETIRED'
     return ok(config, r)
   }
 

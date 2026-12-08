@@ -53,7 +53,37 @@ public class IncentiveService {
 
     public List<PartnerRankConfig> listRanks() {
         return rankConfigMapper.selectList(new LambdaQueryWrapper<PartnerRankConfig>()
-                .orderByAsc(PartnerRankConfig::getSortOrder));
+                .orderByAsc(PartnerRankConfig::getSortOrder)
+                .orderByAsc(PartnerRankConfig::getMinReceivedSales));
+    }
+
+    @Transactional
+    public PartnerRankConfig saveRankConfig(PartnerRankConfig req) {
+        if (req.getRankCode() == null || req.getRankCode().isBlank() || req.getRankName() == null || req.getRankName().isBlank()) {
+            throw BizException.badRequest("级别编码与级别名称不能为空");
+        }
+        String code = req.getRankCode().trim().toUpperCase();
+        PartnerRankConfig existing = rankConfigMapper.selectById(code);
+        if (existing == null) {
+            PartnerRankConfig c = new PartnerRankConfig();
+            c.setRankCode(code);
+            c.setRankName(req.getRankName().trim());
+            c.setMinReceivedSales(req.getMinReceivedSales() != null ? req.getMinReceivedSales() : BigDecimal.ZERO);
+            c.setMaxActiveClaims(req.getMaxActiveClaims() != null ? req.getMaxActiveClaims() : 15);
+            c.setLeadProtectDays(req.getLeadProtectDays() != null ? req.getLeadProtectDays() : 30);
+            c.setOppProtectDays(req.getOppProtectDays() != null ? req.getOppProtectDays() : 180);
+            c.setSortOrder(req.getSortOrder() != null ? req.getSortOrder() : 10);
+            rankConfigMapper.insert(c);
+            return c;
+        }
+        existing.setRankName(req.getRankName().trim());
+        if (req.getMinReceivedSales() != null) existing.setMinReceivedSales(req.getMinReceivedSales());
+        if (req.getMaxActiveClaims() != null) existing.setMaxActiveClaims(req.getMaxActiveClaims());
+        if (req.getLeadProtectDays() != null) existing.setLeadProtectDays(req.getLeadProtectDays());
+        if (req.getOppProtectDays() != null) existing.setOppProtectDays(req.getOppProtectDays());
+        if (req.getSortOrder() != null) existing.setSortOrder(req.getSortOrder());
+        rankConfigMapper.updateById(existing);
+        return existing;
     }
 
     public List<TierBonusRule> listTierRules() {

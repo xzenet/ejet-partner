@@ -277,6 +277,18 @@ public class AdminController {
         return R.ok(productService.addAsset(req));
     }
 
+    @PostMapping("/categories")
+    @SaCheckPermission("product:manage")
+    public R<ProductCategory> createCategory(@RequestBody ProductCategory req) {
+        return R.ok(productService.createCategory(req.getName(), req.getSortOrder()));
+    }
+
+    @PutMapping("/categories/{id}")
+    @SaCheckPermission("product:manage")
+    public R<ProductCategory> updateCategory(@PathVariable Long id, @RequestBody ProductCategory req) {
+        return R.ok(productService.updateCategory(id, req.getName(), req.getSortOrder(), req.getStatus()));
+    }
+
     // --- Commission Rules ---
     @GetMapping("/rules")
     @SaCheckPermission("rule:manage")
@@ -290,10 +302,22 @@ public class AdminController {
         return R.ok(ruleService.createRule(req));
     }
 
+    @PutMapping("/rules/{id}")
+    @SaCheckPermission("rule:manage")
+    public R<CommissionRuleVersion> updateRule(@PathVariable Long id, @RequestBody CommissionRuleVersion req) {
+        return R.ok(ruleService.updateRule(id, req));
+    }
+
     @PostMapping("/rules/{id}/publish")
     @SaCheckPermission("rule:manage")
     public R<CommissionRuleVersion> publishRule(@PathVariable Long id) {
         return R.ok(ruleService.publishRule(id));
+    }
+
+    @PostMapping("/rules/{id}/retire")
+    @SaCheckPermission("rule:manage")
+    public R<CommissionRuleVersion> retireRule(@PathVariable Long id) {
+        return R.ok(ruleService.retireRule(id));
     }
 
     // --- Orders ---
@@ -456,6 +480,12 @@ public class AdminController {
     @SaCheckPermission("dashboard:admin")
     public R<List<PartnerRankConfig>> listRanks() {
         return R.ok(incentiveService.listRanks());
+    }
+
+    @PostMapping("/incentives/ranks")
+    @SaCheckPermission("rule:manage")
+    public R<PartnerRankConfig> saveRank(@RequestBody PartnerRankConfig req) {
+        return R.ok(incentiveService.saveRankConfig(req));
     }
 
     @GetMapping("/incentives/tier-rules")

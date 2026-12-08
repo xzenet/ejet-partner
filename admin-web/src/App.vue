@@ -315,65 +315,129 @@
 
       <!-- 4. Products & Rules -->
       <section v-if="activeTab === 'products'" class="section-grid">
+        <div class="two-col">
+          <!-- Custom Product Categories -->
+          <div class="glass-panel panel-box">
+            <div class="box-head">
+              <h3 class="box-title">产品类别管理（支持自定义添加）</h3>
+              <el-button type="primary" plain size="small" @click="openCategoryDialog()" title="自定义新增产品类别，如电脑硬件、服务器、软件、系统集成、广告等">+ 自定义类别</el-button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <el-tag
+                v-for="cat in categories"
+                :key="cat.id"
+                size="large"
+                effect="light"
+                type="primary"
+                style="cursor:pointer;"
+                :title="`类别ID #${cat.id} · 点击可编辑名称`"
+                @click="openCategoryDialog(cat)"
+              >
+                {{ cat.name }}
+              </el-tag>
+            </div>
+            <p class="hint-line">内置「电脑硬件、服务器、软件、系统集成、广告」，点击任意标签可修改，或点击右上角自由扩充。</p>
+          </div>
+
+          <!-- Custom Partner Rank Thresholds -->
+          <div class="glass-panel panel-box">
+            <div class="box-head">
+              <h3 class="box-title">渠道伙伴级别与晋升门槛（可自定义）</h3>
+              <el-button type="primary" plain size="small" @click="openRankDialog()" title="新增或调整渠道伙伴级别及累计回款晋升门槛">+ 自定义级别</el-button>
+            </div>
+            <el-table :data="ranks" size="small">
+              <el-table-column prop="rankName" label="级别名称" width="110" />
+              <el-table-column label="累计回款门槛" align="right">
+                <template #default="{ row }">
+                  <span class="money">{{ Number(row.minReceivedSales) > 0 ? fmtMoney(row.minReceivedSales) + ' 以上' : '默认（0元起）' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="maxActiveClaims" label="报备额度" width="85" align="center" />
+              <el-table-column label="操作" width="76">
+                <template #default="{ row }">
+                  <el-button size="small" type="primary" link @click="openRankDialog(row)">编辑</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
+
+        <!-- Custom 8-Level Commission Rules -->
         <div class="glass-panel panel-box">
           <div class="box-head">
-            <h3 class="box-title">产品与解决方案目录（成本独立授权）</h3>
-            <el-button type="primary" size="small" @click="productDialog = true" title="新增产品或解决方案并配置对外售价与内部成本">新增产品</el-button>
+            <h3 class="box-title">自定义佣金规则引擎（8 级优先级 · 支持按伙伴级别 / 产品类别 / 级别+产品自由组合）</h3>
+            <el-button type="primary" size="small" @click="openRuleDialog()" title="自定义新增按伙伴级别、产品类别、指定产品或组合维度的佣金规则">+ 自定义佣金规则</el-button>
           </div>
-          <el-table :data="products" size="small">
-            <el-table-column prop="sku" label="产品编码" width="140" />
-            <el-table-column prop="name" label="产品名称" />
-            <el-table-column label="对外售价" align="right" width="130">
-              <template #default="{ row }"><span class="money">{{ fmtMoney(row.externalPrice) }}</span></template>
+          <el-table :data="rules" size="small">
+            <el-table-column label="规则编码" width="145">
+              <template #default="{ row }">{{ row.ruleId || row.code }}</template>
             </el-table-column>
-            <el-table-column label="内部成本" align="right" width="130">
+            <el-table-column label="适用维度" width="148">
               <template #default="{ row }">
-                <span class="money" v-if="row.internalCost !== undefined">{{ fmtMoney(row.internalCost) }}</span>
-                <span v-else>—</span>
+                <el-tag size="small" effect="plain" type="primary" :title="zhTip(row.scope)">{{ zhLabel(row.scope) }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="100">
+            <el-table-column label="匹配条件（级别 / 伙伴 / 类别 / 产品）" min-width="210">
+              <template #default="{ row }">{{ formatRuleTarget(row) }}</template>
+            </el-table-column>
+            <el-table-column label="计提模式" width="135">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'info'" :title="zhTip(row.status)">
+                <span :title="zhTip(row.calcMode || 'FIXED_RATE')">{{ zhLabel(row.calcMode || 'FIXED_RATE') }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="费率" width="90" align="right">
+              <template #default="{ row }"><b class="text-klein">{{ (Number(row.rate) * 100).toFixed(2) }}%</b></template>
+            </el-table-column>
+            <el-table-column label="计佣口径" width="105">
+              <template #default="{ row }">
+                <span :title="zhTip(row.basisType)">{{ zhLabel(row.basisType) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="105">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.status === 'PUBLISHED' ? 'success' : row.status === 'RETIRED' ? 'info' : 'warning'" :title="zhTip(row.status)">
                   {{ zhLabel(row.status) }}
                 </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="185" fixed="right">
+              <template #default="{ row }">
+                <el-button size="small" type="primary" link @click="openRuleDialog(row)" title="修改规则维度、费率、计提模式或匹配目标">编辑</el-button>
+                <el-button v-if="row.status !== 'PUBLISHED'" size="small" type="success" plain @click="publishRule(row.id)" title="发布生效并参与订单佣金计算">发布</el-button>
+                <el-button v-if="row.status === 'PUBLISHED'" size="small" type="danger" link @click="retireRule(row.id)" title="停用归档该条规则，不再匹配新订单">停用</el-button>
               </template>
             </el-table-column>
           </el-table>
         </div>
 
+        <!-- Products Catalog -->
         <div class="glass-panel panel-box">
           <div class="box-head">
-            <h3 class="box-title">佣金规则版本（5 级优先级 · 鼠标悬停查看说明）</h3>
-            <el-button type="primary" size="small" @click="ruleDialog = true" title="新建草稿佣金规则，发布后按优先级自动匹配订单">新建规则</el-button>
+            <h3 class="box-title">产品与解决方案目录（成本独立授权）</h3>
+            <el-button type="primary" size="small" @click="productDialog = true" title="新增产品或解决方案并配置所属类别、对外售价与内部成本">新增产品</el-button>
           </div>
-          <el-table :data="rules" size="small">
-            <el-table-column label="规则编码" width="150">
-              <template #default="{ row }">{{ row.ruleId || row.code }}</template>
-            </el-table-column>
-            <el-table-column label="适用维度" width="150">
+          <el-table :data="products" size="small">
+            <el-table-column prop="sku" label="产品编码" width="135" />
+            <el-table-column prop="name" label="产品名称" min-width="200" />
+            <el-table-column label="产品类别" width="115">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain" type="primary" :title="zhTip(row.scope)">{{ zhLabel(row.scope) }}</el-tag>
+                <el-tag size="small" effect="plain">{{ categoryName(row.categoryId) }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="费率" width="100">
-              <template #default="{ row }">{{ (Number(row.rate) * 100).toFixed(2) }}%</template>
+            <el-table-column label="对外售价" align="right" width="125">
+              <template #default="{ row }"><span class="money">{{ fmtMoney(row.externalPrice) }}</span></template>
             </el-table-column>
-            <el-table-column label="计佣口径" width="120">
+            <el-table-column label="内部成本" align="right" width="125">
               <template #default="{ row }">
-                <span :title="zhTip(row.basisType)">{{ zhLabel(row.basisType) }}</span>
+                <span class="money" v-if="row.internalCost !== undefined">{{ fmtMoney(row.internalCost) }}</span>
+                <span v-else>—</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="110">
+            <el-table-column label="状态" width="95">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.status === 'PUBLISHED' ? 'success' : 'info'" :title="zhTip(row.status)">
+                <el-tag size="small" :type="row.status === 'ACTIVE' ? 'success' : 'info'" :title="zhTip(row.status)">
                   {{ zhLabel(row.status) }}
                 </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" width="110">
-              <template #default="{ row }">
-                <el-button v-if="row.status === 'DRAFT'" size="small" type="primary" @click="publishRule(row.id)" title="发布生效并自动退役同编码旧版本">发布</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -605,10 +669,7 @@
         </el-form-item>
         <el-form-item label="合伙人职级">
           <el-select v-model="partnerForm.rankCode" style="width:100%">
-            <el-option label="铜牌合伙人" value="BRONZE" />
-            <el-option label="银牌合伙人" value="SILVER" />
-            <el-option label="金牌合伙人" value="GOLD" />
-            <el-option label="城市合伙人" value="CITY_PARTNER" />
+            <el-option v-for="r in rankOptions" :key="r.rankCode" :label="r.label" :value="r.rankCode" />
           </el-select>
         </el-form-item>
         <el-form-item label="一级引荐人">
@@ -651,10 +712,7 @@
         </el-form-item>
         <el-form-item label="合伙人职级">
           <el-select v-model="editPartnerForm.rankCode" style="width:100%">
-            <el-option label="铜牌合伙人" value="BRONZE" />
-            <el-option label="银牌合伙人" value="SILVER" />
-            <el-option label="金牌合伙人" value="GOLD" />
-            <el-option label="城市合伙人" value="CITY_PARTNER" />
+            <el-option v-for="r in rankOptions" :key="r.rankCode" :label="r.label" :value="r.rankCode" />
           </el-select>
         </el-form-item>
         <el-form-item label="一级引荐人">
@@ -876,7 +934,11 @@
       <el-form :model="productForm" label-width="96px">
         <el-form-item label="产品编码"><el-input v-model="productForm.sku" placeholder="如：EJET-XC-005" /></el-form-item>
         <el-form-item label="产品名称"><el-input v-model="productForm.name" placeholder="请输入产品或解决方案全称" /></el-form-item>
-        <el-form-item label="产品分类ID"><el-input-number v-model="productForm.categoryId" :min="1" /></el-form-item>
+        <el-form-item label="产品类别">
+          <el-select v-model="productForm.categoryId" placeholder="请选择产品类别" style="width:100%">
+            <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="计量单位"><el-input v-model="productForm.unit" placeholder="如：台 / 套 / 项" /></el-form-item>
         <el-form-item label="对外售价"><el-input-number v-model="productForm.externalPrice" :min="0" :step="100" /></el-form-item>
         <el-form-item label="内部成本"><el-input-number v-model="productForm.internalCost" :min="0" :step="100" /></el-form-item>
@@ -887,15 +949,74 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="ruleDialog" title="新建佣金规则" width="520px">
-      <el-form :model="ruleForm" label-width="104px">
+    <el-dialog v-model="categoryDialog" :title="categoryForm.id ? '编辑产品类别' : '新增自定义产品类别'" width="440px">
+      <el-form :model="categoryForm" label-width="92px">
+        <el-form-item label="类别名称">
+          <el-input v-model="categoryForm.name" placeholder="如：电脑硬件 / 服务器 / 软件 / 系统集成 / 广告 / 云服务" />
+        </el-form-item>
+        <el-form-item label="排序权重">
+          <el-input-number v-model="categoryForm.sortOrder" :min="1" :max="999" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="categoryDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveCategory">保存类别</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="rankDialog" :title="rankForm.isEdit ? '编辑渠道伙伴级别' : '新增自定义伙伴级别'" width="480px">
+      <el-form :model="rankForm" label-width="112px">
+        <el-form-item label="级别编码">
+          <el-input v-model="rankForm.rankCode" :disabled="rankForm.isEdit" placeholder="如：DIAMOND（大写字母）" />
+        </el-form-item>
+        <el-form-item label="级别名称">
+          <el-input v-model="rankForm.rankName" placeholder="如：普通伙伴 / 铜牌伙伴 / 银牌伙伴 / 金牌伙伴" />
+        </el-form-item>
+        <el-form-item label="累计回款门槛(元)">
+          <el-input-number v-model="rankForm.minReceivedSales" :min="0" :step="100000" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="客户报备额度">
+          <el-input-number v-model="rankForm.maxActiveClaims" :min="1" :max="500" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="rankDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveRank">保存级别</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="ruleDialog" :title="ruleForm.id ? '编辑自定义佣金规则' : '新建自定义佣金规则'" width="540px">
+      <el-form :model="ruleForm" label-width="110px">
         <el-form-item label="适用维度">
           <el-select v-model="ruleForm.scope" style="width:100%">
             <el-option label="伙伴 + 指定产品（优先级1·最高）" value="PARTNER_PRODUCT" />
             <el-option label="伙伴 + 产品类别（优先级2）" value="PARTNER_CATEGORY" />
             <el-option label="伙伴默认规则（优先级3）" value="PARTNER_DEFAULT" />
-            <el-option label="产品类别默认（优先级4）" value="CATEGORY_DEFAULT" />
-            <el-option label="平台全局默认（优先级5·兜底）" value="PLATFORM_DEFAULT" />
+            <el-option label="伙伴级别 + 指定产品（优先级4）" value="RANK_PRODUCT" />
+            <el-option label="伙伴级别 + 产品类别（优先级5）" value="RANK_CATEGORY" />
+            <el-option label="伙伴级别默认（优先级6）" value="RANK_DEFAULT" />
+            <el-option label="产品类别默认（优先级7）" value="CATEGORY_DEFAULT" />
+            <el-option label="平台全局默认（优先级8·兜底）" value="PLATFORM_DEFAULT" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope.startsWith('PARTNER_')" label="指定渠道伙伴">
+          <el-select v-model="ruleForm.partnerId" clearable placeholder="请选择渠道伙伴" style="width:100%">
+            <el-option v-for="p in partners" :key="p.id" :label="`#${p.id} ${p.displayName} (${p.code})`" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope.startsWith('RANK_')" label="渠道伙伴级别">
+          <el-select v-model="ruleForm.rankCode" clearable placeholder="请选择伙伴级别（普通/铜牌/银牌/金牌）" style="width:100%">
+            <el-option v-for="r in rankOptions" :key="r.rankCode" :label="r.label" :value="r.rankCode" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope.includes('CATEGORY')" label="产品类别">
+          <el-select v-model="ruleForm.categoryId" clearable placeholder="请选择产品类别（电脑硬件/服务器/软件/系统集成/广告等）" style="width:100%">
+            <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="ruleForm.scope.endsWith('_PRODUCT')" label="指定产品">
+          <el-select v-model="ruleForm.productId" clearable placeholder="请选择具体产品" style="width:100%">
+            <el-option v-for="p in products" :key="p.id" :label="`${p.sku} · ${p.name}`" :value="p.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="计提模式">
@@ -912,24 +1033,20 @@
         </el-form-item>
         <el-form-item label="佣金费率(0-1)">
           <el-input-number v-model="ruleForm.rate" :min="0" :max="0.5" :step="0.01" :precision="4" />
+          <span style="margin-left:10px;color:#002fa7;font-weight:600;">{{ (Number(ruleForm.rate || 0) * 100).toFixed(2) }}%</span>
         </el-form-item>
-        <el-form-item v-if="ruleForm.scope.startsWith('PARTNER_')" label="关联伙伴">
-          <el-select v-model="ruleForm.partnerId" clearable placeholder="请选择渠道伙伴" style="width:100%">
-            <el-option v-for="p in partners" :key="p.id" :label="`#${p.id} ${p.displayName}`" :value="p.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="ruleForm.scope.includes('CATEGORY')" label="产品分类ID">
-          <el-input-number v-model="ruleForm.categoryId" :min="1" />
-        </el-form-item>
-        <el-form-item v-if="ruleForm.scope === 'PARTNER_PRODUCT'" label="指定产品">
-          <el-select v-model="ruleForm.productId" clearable placeholder="请选择产品" style="width:100%">
-            <el-option v-for="p in products" :key="p.id" :label="`${p.sku} · ${p.name}`" :value="p.id" />
-          </el-select>
-        </el-form-item>
+        <template v-if="ruleForm.calcMode === 'GROSS_PROFIT_RATE'">
+          <el-form-item label="毛利率红线">
+            <el-input-number v-model="ruleForm.minMarginRate" :min="0" :max="0.9" :step="0.05" :precision="2" />
+          </el-form-item>
+          <el-form-item label="破红线折算系数">
+            <el-input-number v-model="ruleForm.belowLineFactor" :min="0" :max="1" :step="0.1" :precision="2" />
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="ruleDialog = false">取消</el-button>
-        <el-button type="primary" @click="createRule">保存草稿</el-button>
+        <el-button type="primary" @click="saveRule">{{ ruleForm.id ? '保存修改' : '保存草稿' }}</el-button>
       </template>
     </el-dialog>
 
@@ -1004,6 +1121,8 @@ const currentTitle = computed(() => navItems.find((i) => i.key === activeTab.val
 
 const dash = ref<any>({})
 const partners = ref<any[]>([])
+const categories = ref<any[]>([])
+const ranks = ref<any[]>([])
 const claims = ref<any[]>([])
 const customers = ref<any[]>([])
 const products = ref<any[]>([])
@@ -1016,6 +1135,23 @@ const reconciliation = ref<any>({ healthy: true })
 const reconJournals = ref<any[]>([])
 const audits = ref<any[]>([])
 
+const rankOptions = computed(() => {
+  const list = ranks.value.length
+    ? ranks.value
+    : [
+        { rankCode: 'NORMAL', rankName: '普通伙伴', minReceivedSales: 0 },
+        { rankCode: 'BRONZE', rankName: '铜牌伙伴', minReceivedSales: 500000 },
+        { rankCode: 'SILVER', rankName: '银牌伙伴', minReceivedSales: 1000000 },
+        { rankCode: 'GOLD', rankName: '金牌伙伴', minReceivedSales: 2000000 }
+      ]
+  return list.map((r: any) => ({
+    rankCode: r.rankCode,
+    label: Number(r.minReceivedSales) > 0
+      ? `${r.rankName}（${Math.round(Number(r.minReceivedSales) / 10000)}万以上）`
+      : `${r.rankName}（默认）`
+  }))
+})
+
 const partnerDialog = ref(false)
 const partnerForm = ref({
   username: '',
@@ -1023,22 +1159,30 @@ const partnerForm = ref({
   displayName: '',
   code: '',
   type: 'INDIVIDUAL',
-  rankCode: 'BRONZE',
+  rankCode: 'NORMAL',
   riskFrozen: false,
   status: 'ACTIVE',
   referrerPartnerId: undefined as number | undefined
 })
 const productDialog = ref(false)
 const productForm = ref({ sku: '', name: '', categoryId: 1, unit: '套', externalPrice: 10000, internalCost: 5000 })
+const categoryDialog = ref(false)
+const categoryForm = ref({ id: 0, name: '', sortOrder: 10 })
+const rankDialog = ref(false)
+const rankForm = ref({ isEdit: false, rankCode: '', rankName: '', minReceivedSales: 0, maxActiveClaims: 30 })
 const ruleDialog = ref(false)
 const ruleForm = ref({
-  scope: 'CATEGORY_DEFAULT',
+  id: 0,
+  scope: 'RANK_CATEGORY',
   calcMode: 'FIXED_RATE',
-  rate: 0.05,
+  rate: 0.08,
   partnerId: undefined as number | undefined,
+  rankCode: 'GOLD' as string | undefined,
   categoryId: 1 as number | undefined,
   productId: undefined as number | undefined,
-  basisType: 'TAX_INCLUDED'
+  basisType: 'TAX_INCLUDED',
+  minMarginRate: 0.15,
+  belowLineFactor: 0.5
 })
 const orderDialog = ref(false)
 const orderForm = ref({ customerId: undefined as any, projectName: '', productId: undefined as any, quantity: 1 })
@@ -1052,7 +1196,7 @@ function openCreatePartner() {
     displayName: '',
     code: '',
     type: 'INDIVIDUAL',
-    rankCode: 'BRONZE',
+    rankCode: 'NORMAL',
     riskFrozen: false,
     status: 'ACTIVE',
     referrerPartnerId: undefined
@@ -1102,10 +1246,13 @@ async function refreshCurrent() {
       dash.value = (await api.get('/admin/dashboard') as any).data
     } else if (activeTab.value === 'partners') {
       partners.value = (await api.get('/admin/partners') as any).data
+      try { ranks.value = (await api.get('/admin/incentives/ranks') as any).data } catch {}
     } else if (activeTab.value === 'claims') {
       claims.value = (await api.get('/admin/claims') as any).data
       customers.value = (await api.get('/admin/customers') as any).data
     } else if (activeTab.value === 'products') {
+      categories.value = (await api.get('/admin/categories') as any).data
+      ranks.value = (await api.get('/admin/incentives/ranks') as any).data
       products.value = (await api.get('/admin/products') as any).data
       rules.value = (await api.get('/admin/rules') as any).data
       partners.value = (await api.get('/admin/partners') as any).data
@@ -1280,10 +1427,134 @@ async function createProduct() {
   } catch (e: any) { ElMessage.error(e.message) }
 }
 
-async function createRule() {
+function categoryName(categoryId?: number | null): string {
+  if (!categoryId) return '—'
+  const c = categories.value.find((x: any) => x.id === categoryId)
+  return c ? c.name : `类别 #${categoryId}`
+}
+
+function formatRuleTarget(row: any): string {
+  const parts: string[] = []
+  if (row.partnerId) {
+    const p = partners.value.find((x: any) => x.id === row.partnerId)
+    parts.push(`伙伴：${p ? p.displayName : '#' + row.partnerId}`)
+  }
+  if (row.rankCode) {
+    const r = ranks.value.find((x: any) => x.rankCode === row.rankCode)
+    parts.push(`级别：${r ? r.rankName : zhLabel(row.rankCode)}`)
+  }
+  if (row.categoryId) {
+    parts.push(`类别：${categoryName(row.categoryId)}`)
+  }
+  if (row.productId) {
+    const prod = products.value.find((x: any) => x.id === row.productId)
+    parts.push(`产品：${prod ? prod.name : '#' + row.productId}`)
+  }
+  return parts.length ? parts.join(' ＋ ') : '全平台所有伙伴与产品'
+}
+
+function openCategoryDialog(row?: any) {
+  categoryForm.value = row
+    ? { id: row.id, name: row.name, sortOrder: row.sortOrder ?? 10 }
+    : { id: 0, name: '', sortOrder: categories.value.length + 1 }
+  categoryDialog.value = true
+}
+
+async function saveCategory() {
   try {
-    await api.post('/admin/rules', ruleForm.value)
-    ElMessage.success('规则草稿已创建')
+    if (categoryForm.value.id) {
+      await api.put(`/admin/categories/${categoryForm.value.id}`, categoryForm.value)
+      ElMessage.success('产品类别已更新')
+    } else {
+      await api.post('/admin/categories', categoryForm.value)
+      ElMessage.success('自定义产品类别已新增')
+    }
+    categoryDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+function openRankDialog(row?: any) {
+  rankForm.value = row
+    ? {
+        isEdit: true,
+        rankCode: row.rankCode,
+        rankName: row.rankName,
+        minReceivedSales: Number(row.minReceivedSales ?? 0),
+        maxActiveClaims: Number(row.maxActiveClaims ?? 30)
+      }
+    : { isEdit: false, rankCode: '', rankName: '', minReceivedSales: 500000, maxActiveClaims: 30 }
+  rankDialog.value = true
+}
+
+async function saveRank() {
+  try {
+    await api.post('/admin/incentives/ranks', {
+      rankCode: rankForm.value.rankCode,
+      rankName: rankForm.value.rankName,
+      minReceivedSales: rankForm.value.minReceivedSales,
+      maxActiveClaims: rankForm.value.maxActiveClaims
+    })
+    ElMessage.success('渠道伙伴级别配置已保存')
+    rankDialog.value = false
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+function openRuleDialog(row?: any) {
+  if (row) {
+    ruleForm.value = {
+      id: row.id,
+      scope: row.scope || 'RANK_CATEGORY',
+      calcMode: row.calcMode || 'FIXED_RATE',
+      rate: Number(row.rate ?? 0.05),
+      partnerId: row.partnerId || undefined,
+      rankCode: row.rankCode || undefined,
+      categoryId: row.categoryId || undefined,
+      productId: row.productId || undefined,
+      basisType: row.basisType || 'TAX_INCLUDED',
+      minMarginRate: Number(row.minMarginRate ?? 0.15),
+      belowLineFactor: Number(row.belowLineFactor ?? 0.5)
+    }
+  } else {
+    ruleForm.value = {
+      id: 0,
+      scope: 'RANK_CATEGORY',
+      calcMode: 'FIXED_RATE',
+      rate: 0.08,
+      partnerId: undefined,
+      rankCode: 'GOLD',
+      categoryId: categories.value[0]?.id || 1,
+      productId: undefined,
+      basisType: 'TAX_INCLUDED',
+      minMarginRate: 0.15,
+      belowLineFactor: 0.5
+    }
+  }
+  ruleDialog.value = true
+}
+
+async function saveRule() {
+  const payload = {
+    scope: ruleForm.value.scope,
+    calcMode: ruleForm.value.calcMode,
+    rate: ruleForm.value.rate,
+    basisType: ruleForm.value.basisType,
+    partnerId: ruleForm.value.scope.startsWith('PARTNER_') ? (ruleForm.value.partnerId || null) : null,
+    rankCode: ruleForm.value.scope.startsWith('RANK_') ? (ruleForm.value.rankCode || null) : null,
+    categoryId: ruleForm.value.scope.includes('CATEGORY') ? (ruleForm.value.categoryId || null) : null,
+    productId: ruleForm.value.scope.endsWith('_PRODUCT') ? (ruleForm.value.productId || null) : null,
+    minMarginRate: ruleForm.value.calcMode === 'GROSS_PROFIT_RATE' ? ruleForm.value.minMarginRate : 0,
+    belowLineFactor: ruleForm.value.calcMode === 'GROSS_PROFIT_RATE' ? ruleForm.value.belowLineFactor : 1
+  }
+  try {
+    if (ruleForm.value.id) {
+      await api.put(`/admin/rules/${ruleForm.value.id}`, payload)
+      ElMessage.success('佣金规则已更新')
+    } else {
+      await api.post('/admin/rules', payload)
+      ElMessage.success('自定义佣金规则草稿已创建，点击「发布」即可生效')
+    }
     ruleDialog.value = false
     await refreshCurrent()
   } catch (e: any) { ElMessage.error(e.message) }
@@ -1292,7 +1563,15 @@ async function createRule() {
 async function publishRule(id: number) {
   try {
     await api.post(`/admin/rules/${id}/publish`)
-    ElMessage.success('规则已发布')
+    ElMessage.success('规则已发布生效')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function retireRule(id: number) {
+  try {
+    await api.post(`/admin/rules/${id}/retire`)
+    ElMessage.success('规则已停用归档')
     await refreshCurrent()
   } catch (e: any) { ElMessage.error(e.message) }
 }

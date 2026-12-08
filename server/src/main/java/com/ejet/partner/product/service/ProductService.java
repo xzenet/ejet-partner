@@ -33,7 +33,43 @@ public class ProductService {
     public List<ProductCategory> listCategories() {
         return categoryMapper.selectList(new LambdaQueryWrapper<ProductCategory>()
                 .eq(ProductCategory::getStatus, "ACTIVE")
-                .orderByAsc(ProductCategory::getSortOrder));
+                .orderByAsc(ProductCategory::getSortOrder)
+                .orderByAsc(ProductCategory::getId));
+    }
+
+    @Transactional
+    public ProductCategory createCategory(String name, Integer sortOrder) {
+        if (name == null || name.isBlank()) {
+            throw BizException.badRequest("产品类别名称不能为空");
+        }
+        Long dup = categoryMapper.selectCount(new LambdaQueryWrapper<ProductCategory>()
+                .eq(ProductCategory::getName, name.trim())
+                .eq(ProductCategory::getStatus, "ACTIVE"));
+        if (dup != null && dup > 0) {
+            throw BizException.conflict("该产品类别名称已存在");
+        }
+        ProductCategory c = new ProductCategory();
+        c.setName(name.trim());
+        c.setSortOrder(sortOrder != null ? sortOrder : 99);
+        c.setStatus("ACTIVE");
+        c.setCreatedBy(SecurityUtils.currentUserId());
+        categoryMapper.insert(c);
+        auditService.record("CATEGORY_CREATE", "product_category", c.getId(), null,
+                Map.of("name", c.getName(), "sortOrder", c.getSortOrder()), "新增自定义产品类别");
+        return c;
+    }
+
+    @Transactional
+    public ProductCategory updateCategory(Long id, String name, Integer sortOrder, String status) {
+        ProductCategory c = categoryMapper.selectById(id);
+        if (c == null) throw BizException.notFound("产品类别不存在");
+        if (name != null && !name.isBlank()) c.setName(name.trim());
+        if (sortOrder != null) c.setSortOrder(sortOrder);
+        if (status != null && !status.isBlank()) c.setStatus(status.trim());
+        categoryMapper.updateById(c);
+        auditService.record("CATEGORY_UPDATE", "product_category", id, null,
+                Map.of("name", c.getName(), "status", c.getStatus()), "编辑产品类别");
+        return c;
     }
 
     @Transactional

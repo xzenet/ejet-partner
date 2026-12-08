@@ -3,6 +3,8 @@ package com.ejet.partner.sales.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ejet.partner.common.BizException;
 import com.ejet.partner.common.MoneyUtils;
+import com.ejet.partner.partner.entity.Partner;
+import com.ejet.partner.partner.mapper.PartnerMapper;
 import com.ejet.partner.sales.entity.CommissionRuleVersion;
 import com.ejet.partner.sales.mapper.CommissionRuleVersionMapper;
 import com.ejet.partner.security.SecurityUtils;
@@ -25,11 +27,15 @@ public class CommissionRuleService {
             "PARTNER_PRODUCT",
             "PARTNER_CATEGORY",
             "PARTNER_DEFAULT",
+            "RANK_PRODUCT",
+            "RANK_CATEGORY",
+            "RANK_DEFAULT",
             "CATEGORY_DEFAULT",
             "PLATFORM_DEFAULT"
     );
 
     private final CommissionRuleVersionMapper ruleMapper;
+    private final PartnerMapper partnerMapper;
     private final SystemConfigMapper configMapper;
     private final AuditService auditService;
 
@@ -61,6 +67,41 @@ public class CommissionRuleService {
     }
 
     @Transactional
+    public CommissionRuleVersion updateRule(Long id, CommissionRuleVersion req) {
+        CommissionRuleVersion existing = ruleMapper.selectById(id);
+        if (existing == null) throw BizException.notFound("佣金规则不存在");
+        if (req.getRate() != null) {
+            validateRate(req.getRate());
+            existing.setRate(MoneyUtils.scale6(req.getRate()));
+        }
+        if (req.getScope() != null && !req.getScope().isBlank()) existing.setScope(req.getScope());
+        existing.setPartnerId(req.getPartnerId());
+        existing.setRankCode(req.getRankCode());
+        existing.setCategoryId(req.getCategoryId());
+        existing.setProductId(req.getProductId());
+        if (req.getBasisType() != null && !req.getBasisType().isBlank()) existing.setBasisType(req.getBasisType());
+        if (req.getCalcMode() != null && !req.getCalcMode().isBlank()) existing.setCalcMode(req.getCalcMode());
+        if (req.getMinMarginRate() != null) existing.setMinMarginRate(req.getMinMarginRate());
+        if (req.getBelowLineFactor() != null) existing.setBelowLineFactor(req.getBelowLineFactor());
+        ruleMapper.updateById(existing);
+
+        auditService.record("RULE_UPDATE", "commission_rule_version", id, null,
+                Map.of("scope", existing.getScope(), "rate", existing.getRate()), "编辑佣金规则");
+        return existing;
+    }
+
+    @Transactional
+    public CommissionRuleVersion retireRule(Long id) {
+        CommissionRuleVersion rule = ruleMapper.selectById(id);
+        if (rule == null) throw BizException.notFound("佣金规则不存在");
+        rule.setStatus("RETIRED");
+        ruleMapper.updateById(rule);
+        auditService.record("RULE_RETIRE", "commission_rule_version", id, null,
+                Map.of("status", "RETIRED"), "停用佣金规则");
+        return rule;
+    }
+
+    @Transactional
     public CommissionRuleVersion publishRule(Long id) {
         CommissionRuleVersion rule = ruleMapper.selectById(id);
         if (rule == null) throw BizException.notFound("佣金规则不存在");
@@ -73,6 +114,8 @@ public class CommissionRuleService {
                 .ne(CommissionRuleVersion::getId, id);
         if (rule.getPartnerId() != null) qw.eq(CommissionRuleVersion::getPartnerId, rule.getPartnerId());
         else qw.isNull(CommissionRuleVersion::getPartnerId);
+        if (rule.getRankCode() != null && !rule.getRankCode().isBlank()) qw.eq(CommissionRuleVersion::getRankCode, rule.getRankCode());
+        else qw.isNull(CommissionRuleVersion::getRankCode);
         if (rule.getCategoryId() != null) qw.eq(CommissionRuleVersion::getCategoryId, rule.getCategoryId());
         else qw.isNull(CommissionRuleVersion::getCategoryId);
         if (rule.getProductId() != null) qw.eq(CommissionRuleVersion::getProductId, rule.getProductId());
@@ -81,7 +124,6 @@ public class CommissionRuleService {
         List<CommissionRuleVersion> peers = ruleMapper.selectList(qw);
         for (CommissionRuleVersion peer : peers) {
             if (isOverlapping(rule.getValidFrom(), rule.getValidTo(), peer.getValidFrom(), peer.getValidTo())) {
-                // Retire previous version cleanly if same ruleId, else reject overlap
                 if (Objects.equals(rule.getRuleId(), peer.getRuleId())) {
                     peer.setStatus("RETIRED");
                     ruleMapper.updateById(peer);
@@ -102,6 +144,14 @@ public class CommissionRuleService {
         List<CommissionRuleVersion> active = ruleMapper.selectList(
                 new LambdaQueryWrapper<CommissionRuleVersion>().eq(CommissionRuleVersion::getStatus, "PUBLISHED"));
 
+        String partnerRank = "NORMAL";
+        if (partnerId != null) {
+            Partner p = partnerMapper.selectById(partnerId);
+            if (p != null && p.getRankCode() != null && !p.getRankCode().isBlank()) {
+                partnerRank = p.getRankCode();
+            }
+        }
+
         for (String scope : SCOPE_PRIORITY) {
             for (CommissionRuleVersion r : active) {
                 if (!scope.equals(r.getScope())) continue;
@@ -110,6 +160,9 @@ public class CommissionRuleService {
                     case "PARTNER_PRODUCT" -> Objects.equals(r.getPartnerId(), partnerId) && Objects.equals(r.getProductId(), productId);
                     case "PARTNER_CATEGORY" -> Objects.equals(r.getPartnerId(), partnerId) && Objects.equals(r.getCategoryId(), categoryId);
                     case "PARTNER_DEFAULT" -> Objects.equals(r.getPartnerId(), partnerId);
+                    case "RANK_PRODUCT" -> Objects.equals(r.getRankCode(), partnerRank) && Objects.equals(r.getProductId(), productId);
+                    case "RANK_CATEGORY" -> Objects.equals(r.getRankCode(), partnerRank) && Objects.equals(r.getCategoryId(), categoryId);
+                    case "RANK_DEFAULT" -> Objects.equals(r.getRankCode(), partnerRank);
                     case "CATEGORY_DEFAULT" -> Objects.equals(r.getCategoryId(), categoryId);
                     case "PLATFORM_DEFAULT" -> true;
                     default -> false;
