@@ -146,6 +146,9 @@ public class AdminController {
     }
 
     // --- Partners ---
+    public record UpdatePartnerReq(String code, String displayName, String type, String rankCode,
+                                   Boolean riskFrozen, String status, String newPassword) {}
+
     @GetMapping("/partners")
     @SaCheckPermission("partner:manage")
     public R<List<Partner>> listPartners() {
@@ -156,6 +159,38 @@ public class AdminController {
     @SaCheckPermission("partner:manage")
     public R<Partner> createPartner(@RequestBody CreatePartnerReq req) {
         return R.ok(partnerService.createPartner(req.username(), req.password(), req.displayName(), req.code(), req.type()));
+    }
+
+    @PutMapping("/partners/{id}")
+    @SaCheckPermission("partner:manage")
+    public R<Partner> updatePartner(@PathVariable Long id, @RequestBody UpdatePartnerReq req) {
+        return R.ok(partnerService.updatePartner(
+                id, req.code(), req.displayName(), req.type(), req.rankCode(),
+                req.riskFrozen(), req.status(), req.newPassword()));
+    }
+
+    @GetMapping("/partners/{id}/detail")
+    @SaCheckPermission("partner:manage")
+    public R<Map<String, Object>> partnerDetail(@PathVariable Long id) {
+        Partner partner = partnerService.getById(id);
+        Partner referrer = partner.getReferrerPartnerId() != null ? partnerService.getById(partner.getReferrerPartnerId()) : null;
+        PartnerBalance balance = balanceMapper.selectOne(
+                new LambdaQueryWrapper<PartnerBalance>().eq(PartnerBalance::getPartnerId, id));
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("partner", partner);
+        res.put("username", partnerService.getUsername(partner.getUserId()));
+        res.put("referrer", referrer);
+        res.put("mentees", partnerService.listDirectMentees(id));
+        res.put("balance", balance);
+        res.put("incentive", incentiveService.getPartnerIncentiveProfile(id));
+        res.put("customers", customerService.listCustomersForPartner(id, null));
+        res.put("claims", customerService.listClaimsForPartner(id));
+        res.put("orders", orderService.listOrdersForPartner(id));
+        res.put("withdrawals", withdrawalService.listForPartner(id));
+        res.put("journals", ledgerService.listJournalsForPartner(id, null));
+        res.put("payees", partnerService.listPayeesForPartner(id));
+        return R.ok(res);
     }
 
     @PostMapping("/partners/{id}/status")

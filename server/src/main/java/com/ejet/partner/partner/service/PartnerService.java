@@ -111,6 +111,103 @@ public class PartnerService {
         return partnerMapper.selectList(new LambdaQueryWrapper<Partner>().orderByDesc(Partner::getId));
     }
 
+    public Partner getById(Long partnerId) {
+        Partner p = partnerMapper.selectById(partnerId);
+        if (p == null) {
+            throw BizException.notFound("伙伴不存在");
+        }
+        return p;
+    }
+
+    public String getUsername(Long userId) {
+        if (userId == null) return null;
+        SysUser u = userMapper.selectById(userId);
+        return u != null ? u.getUsername() : null;
+    }
+
+    public List<Partner> listDirectMentees(Long partnerId) {
+        return partnerMapper.selectList(
+                new LambdaQueryWrapper<Partner>().eq(Partner::getReferrerPartnerId, partnerId).orderByDesc(Partner::getId));
+    }
+
+    @Transactional
+    public Partner updatePartner(Long partnerId, String code, String displayName, String type,
+                                 String rankCode, Boolean riskFrozen, String status, String newPassword) {
+        Partner p = getById(partnerId);
+        Map<String, Object> before = Map.of(
+                "code", p.getCode() == null ? "" : p.getCode(),
+                "displayName", p.getDisplayName() == null ? "" : p.getDisplayName(),
+                "type", p.getType() == null ? "" : p.getType(),
+                "rankCode", p.getRankCode() == null ? "BRONZE" : p.getRankCode(),
+                "riskFrozen", Boolean.TRUE.equals(p.getRiskFrozen()),
+                "status", p.getStatus() == null ? "" : p.getStatus()
+        );
+
+        if (code != null && !code.isBlank() && !code.trim().equals(p.getCode())) {
+            Long dup = partnerMapper.selectCount(
+                    new LambdaQueryWrapper<Partner>().eq(Partner::getCode, code.trim()).ne(Partner::getId, partnerId));
+            if (dup != null && dup > 0) {
+                throw BizException.conflict("伙伴编码已存在");
+            }
+            p.setCode(code.trim());
+        }
+        if (displayName != null && !displayName.isBlank()) {
+            p.setDisplayName(displayName.trim());
+        }
+        if (type != null && !type.isBlank()) {
+            p.setType(type.trim());
+        }
+        if (rankCode != null && !rankCode.isBlank()) {
+            p.setRankCode(rankCode.trim());
+        }
+        if (riskFrozen != null) {
+            p.setRiskFrozen(riskFrozen);
+        }
+        boolean statusChangedToDisabled = false;
+        if (status != null && !status.isBlank()) {
+            p.setStatus(status.trim());
+            statusChangedToDisabled = !"ACTIVE".equals(p.getStatus());
+        }
+        partnerMapper.updateById(p);
+
+        SysUser user = userMapper.selectById(p.getUserId());
+        if (user != null) {
+            boolean userDirty = false;
+            if (displayName != null && !displayName.isBlank()) {
+                user.setDisplayName(displayName.trim());
+                userDirty = true;
+            }
+            if (status != null && !status.isBlank()) {
+                user.setStatus("ACTIVE".equals(p.getStatus()) ? "ACTIVE" : "DISABLED");
+                userDirty = true;
+            }
+            if (newPassword != null && !newPassword.isBlank()) {
+                if (newPassword.length() < 8) {
+                    throw BizException.badRequest("重置密码长度不能少于 8 位");
+                }
+                user.setPasswordHash(passwordEncoder.encode(newPassword));
+                userDirty = true;
+            }
+            if (userDirty) {
+                userMapper.updateById(user);
+            }
+        }
+        if (statusChangedToDisabled) {
+            StpUtil.logout(p.getUserId());
+        }
+
+        auditService.record("PARTNER_UPDATE", "partner", partnerId, before,
+                Map.of(
+                        "code", p.getCode(),
+                        "displayName", p.getDisplayName(),
+                        "type", p.getType(),
+                        "rankCode", p.getRankCode() == null ? "BRONZE" : p.getRankCode(),
+                        "riskFrozen", Boolean.TRUE.equals(p.getRiskFrozen()),
+                        "status", p.getStatus()
+                ), "编辑渠道伙伴信息");
+        return p;
+    }
+
     @Transactional
     public PartnerPayee addPayee(Long partnerId, String holder, String rawAccount, String bank, boolean autoVerify) {
         if (rawAccount == null || rawAccount.trim().length() < 8) {

@@ -186,29 +186,52 @@
       <!-- 2. Partners -->
       <section v-if="activeTab === 'partners'" class="glass-panel panel-box">
         <div class="box-head">
-          <h3 class="box-title">渠道业务员管理（职级特权 · 合规一级培育）</h3>
+          <h3 class="box-title">渠道业务员管理（点击伙伴姓名或「详情」查看名下客户与全部关联账务）</h3>
           <div style="display:flex;gap:8px;">
             <el-button type="success" plain size="small" @click="runTierBonus">发放月度阶梯冲刺奖</el-button>
             <el-button type="primary" size="small" @click="partnerDialog = true">新建渠道伙伴</el-button>
           </div>
         </div>
         <el-table :data="partners" size="small">
-          <el-table-column prop="code" label="编码" width="135" />
-          <el-table-column prop="displayName" label="姓名/主体" />
-          <el-table-column prop="rankCode" label="职级" width="125">
+          <el-table-column prop="id" label="ID" width="72" />
+          <el-table-column prop="code" label="编码" width="130" />
+          <el-table-column label="姓名/主体" min-width="150">
+            <template #default="{ row }">
+              <button class="partner-link-btn" @click="openPartnerDetail(row.id)">
+                {{ row.displayName }}
+              </button>
+            </template>
+          </el-table-column>
+          <el-table-column label="类型" width="82">
+            <template #default="{ row }">
+              <el-tag size="small" effect="plain" type="info">{{ row.type === 'ENTERPRISE' ? '企业' : '个人' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="rankCode" label="职级" width="120">
             <template #default="{ row }">
               <el-tag type="primary" effect="light" size="small">{{ row.rankCode || 'BRONZE' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="referrerPartnerId" label="一级引荐人ID" width="115" />
-          <el-table-column prop="status" label="状态" width="95">
+          <el-table-column prop="referrerPartnerId" label="引荐人ID" width="90">
+            <template #default="{ row }">{{ row.referrerPartnerId || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="风控" width="84">
+            <template #default="{ row }">
+              <el-tag :type="row.riskFrozen ? 'warning' : 'success'" effect="plain" size="small">
+                {{ row.riskFrozen ? '已冻结' : '正常' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="状态" width="88">
             <template #default="{ row }">
               <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" size="small">{{ row.status }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="235">
+          <el-table-column label="操作" width="320" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" plain type="primary" @click="bindReferrerPrompt(row)">绑定引荐人</el-button>
+              <el-button size="small" type="primary" link @click="openPartnerDetail(row.id)">详情</el-button>
+              <el-button size="small" type="primary" plain @click="openEditPartner(row)">编辑</el-button>
+              <el-button size="small" plain @click="bindReferrerPrompt(row)">引荐人</el-button>
               <el-button
                 size="small"
                 :type="row.status === 'ACTIVE' ? 'danger' : 'success'"
@@ -482,6 +505,202 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="editPartnerDialog" title="编辑渠道伙伴信息" width="500px">
+      <el-form :model="editPartnerForm" label-width="96px">
+        <el-form-item label="伙伴 ID">
+          <el-input :model-value="String(editPartnerForm.id || '')" disabled />
+        </el-form-item>
+        <el-form-item label="伙伴编码">
+          <el-input v-model="editPartnerForm.code" placeholder="如：PRT-DEMO-A" />
+        </el-form-item>
+        <el-form-item label="姓名/主体">
+          <el-input v-model="editPartnerForm.displayName" placeholder="请输入伙伴姓名或企业名称" />
+        </el-form-item>
+        <el-form-item label="伙伴类型">
+          <el-select v-model="editPartnerForm.type" style="width:100%">
+            <el-option label="个人业务员 (INDIVIDUAL)" value="INDIVIDUAL" />
+            <el-option label="企业渠道商 (ENTERPRISE)" value="ENTERPRISE" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="合伙人职级">
+          <el-select v-model="editPartnerForm.rankCode" style="width:100%">
+            <el-option label="铜牌合伙人 (BRONZE)" value="BRONZE" />
+            <el-option label="银牌合伙人 (SILVER)" value="SILVER" />
+            <el-option label="金牌合伙人 (GOLD)" value="GOLD" />
+            <el-option label="城市合伙人 (CITY_PARTNER)" value="CITY_PARTNER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="账号状态">
+          <el-select v-model="editPartnerForm.status" style="width:100%">
+            <el-option label="正常启用 (ACTIVE)" value="ACTIVE" />
+            <el-option label="停用冻结 (DISABLED)" value="DISABLED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="风控冻结">
+          <el-switch v-model="editPartnerForm.riskFrozen" active-text="冻结提现/报备" inactive-text="正常" />
+        </el-form-item>
+        <el-form-item label="重置密码">
+          <el-input v-model="editPartnerForm.newPassword" type="password" show-password placeholder="留空表示不修改密码（至少8位）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editPartnerDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveEditPartner">保存修改</el-button>
+      </template>
+    </el-dialog>
+
+    <el-drawer
+      v-model="partnerDetailDrawer"
+      :title="`渠道伙伴全景档案 · #${partnerDetail?.partner?.id ?? ''} ${partnerDetail?.partner?.displayName ?? ''}`"
+      size="780px"
+    >
+      <div v-if="partnerDetailLoading" style="padding:24px;text-align:center;color:#64748b;">正在加载伙伴档案...</div>
+      <div v-else-if="partnerDetail" class="detail-stack">
+        <!-- Basic Profile -->
+        <div class="detail-card">
+          <div class="detail-head">
+            <div>
+              <strong class="detail-name">{{ partnerDetail.partner?.displayName }}</strong>
+              <el-tag size="small" type="primary" style="margin-left:8px;">ID: {{ partnerDetail.partner?.id }}</el-tag>
+              <el-tag size="small" effect="light" style="margin-left:6px;">{{ partnerDetail.partner?.rankCode || 'BRONZE' }}</el-tag>
+              <el-tag size="small" :type="partnerDetail.partner?.status === 'ACTIVE' ? 'success' : 'danger'" style="margin-left:6px;">
+                {{ partnerDetail.partner?.status }}
+              </el-tag>
+            </div>
+            <el-button size="small" type="primary" plain @click="openEditPartner(partnerDetail.partner)">编辑资料</el-button>
+          </div>
+          <div class="detail-meta-grid">
+            <div><span>伙伴编码：</span><b>{{ partnerDetail.partner?.code }}</b></div>
+            <div><span>登录账号：</span><b>{{ partnerDetail.username || '—' }}</b></div>
+            <div><span>伙伴类型：</span><b>{{ partnerDetail.partner?.type === 'ENTERPRISE' ? '企业渠道商' : '个人业务员' }}</b></div>
+            <div><span>风控状态：</span><b>{{ partnerDetail.partner?.riskFrozen ? '风控冻结' : '正常' }}</b></div>
+            <div>
+              <span>一级引荐人：</span>
+              <b>{{ partnerDetail.referrer ? `#${partnerDetail.referrer.id} ${partnerDetail.referrer.displayName}` : '无（直属公司）' }}</b>
+            </div>
+            <div>
+              <span>报备额度：</span>
+              <b>{{ partnerDetail.incentive?.activeCustomerCount ?? (partnerDetail.customers?.length || 0) }} / {{ partnerDetail.incentive?.currentRank?.maxActiveClaims ?? 10 }}</b>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financial & Commission Balances -->
+        <div class="bal-grid">
+          <div class="bal-box bal-primary">
+            <div class="bal-label">可提现余额</div>
+            <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.available) }}</div>
+          </div>
+          <div class="bal-box">
+            <div class="bal-label">待结算佣金</div>
+            <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.pending) }}</div>
+          </div>
+          <div class="bal-box">
+            <div class="bal-label">提现冻结中</div>
+            <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.frozen) }}</div>
+          </div>
+          <div class="bal-box">
+            <div class="bal-label">累计已发放</div>
+            <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.paid) }}</div>
+          </div>
+          <div class="bal-box">
+            <div class="bal-label">退款待抵扣</div>
+            <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.recovery) }}</div>
+          </div>
+          <div class="bal-box">
+            <div class="bal-label">累计扣减</div>
+            <div class="bal-val money">{{ fmtMoney(partnerDetail.balance?.deduction) }}</div>
+          </div>
+        </div>
+
+        <!-- Tabs for Customers, Orders, Withdrawals/Journals, Claims, Mentees/Payees -->
+        <el-tabs v-model="partnerDetailTab">
+          <el-tab-pane :label="`名下客户 (${partnerDetail.customers?.length || 0})`" name="customers">
+            <el-table :data="partnerDetail.customers || []" size="small" empty-text="暂无归属客户">
+              <el-table-column prop="id" label="ID" width="65" />
+              <el-table-column prop="customerCode" label="客户编码" width="130" />
+              <el-table-column prop="legalName" label="客户名称" min-width="180" />
+              <el-table-column prop="industry" label="行业" width="100" />
+              <el-table-column prop="region" label="地区" width="90" />
+              <el-table-column label="状态/保护期" width="120">
+                <template #default="{ row }">
+                  <el-tag size="small" type="primary" effect="plain">{{ row.protectionStage || row.status || 'ACTIVE' }}</el-tag>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+
+          <el-tab-pane :label="`关联订单 (${partnerDetail.orders?.length || 0})`" name="orders">
+            <el-table :data="partnerDetail.orders || []" size="small" empty-text="暂无关联订单">
+              <el-table-column prop="orderNo" label="订单号" width="155" />
+              <el-table-column prop="projectName" label="项目名称" min-width="160" />
+              <el-table-column label="订单总额" align="right" width="115">
+                <template #default="{ row }"><span class="money">{{ fmtMoney(row.totalAmount ?? row.grossAmount) }}</span></template>
+              </el-table-column>
+              <el-table-column label="已回款" align="right" width="115">
+                <template #default="{ row }"><span class="money">{{ fmtMoney(row.receivedAmount) }}</span></template>
+              </el-table-column>
+              <el-table-column label="预计佣金" align="right" width="110">
+                <template #default="{ row }"><span class="money text-klein">{{ fmtMoney(row.expectedCommission) }}</span></template>
+              </el-table-column>
+              <el-table-column prop="status" label="状态" width="95" />
+            </el-table>
+          </el-tab-pane>
+
+          <el-tab-pane :label="`提现与佣金流水 (${(partnerDetail.withdrawals?.length || 0) + (partnerDetail.journals?.length || 0)})`" name="finance">
+            <div class="sub-sec-title">提现记录</div>
+            <el-table :data="partnerDetail.withdrawals || []" size="small" empty-text="暂无提现记录" style="margin-bottom:14px;">
+              <el-table-column prop="withdrawalNo" label="提现单号" width="160" />
+              <el-table-column label="金额" align="right" width="120">
+                <template #default="{ row }"><span class="money">{{ fmtMoney(row.amount) }}</span></template>
+              </el-table-column>
+              <el-table-column prop="status" label="状态" width="130" />
+              <el-table-column prop="createdAt" label="申请时间" />
+            </el-table>
+
+            <div class="sub-sec-title">佣金复式账本流水</div>
+            <el-table :data="partnerDetail.journals || []" size="small" empty-text="暂无佣金流水">
+              <el-table-column prop="journalNo" label="流水号" width="150" />
+              <el-table-column prop="bizType" label="业务类型" width="150" />
+              <el-table-column label="金额" align="right" width="110">
+                <template #default="{ row }"><span class="money text-klein">{{ fmtMoney(row.amount) }}</span></template>
+              </el-table-column>
+              <el-table-column prop="remark" label="备注" />
+            </el-table>
+          </el-tab-pane>
+
+          <el-tab-pane :label="`客户报备 (${partnerDetail.claims?.length || 0})`" name="claims">
+            <el-table :data="partnerDetail.claims || []" size="small" empty-text="暂无报备记录">
+              <el-table-column prop="id" label="ID" width="65" />
+              <el-table-column prop="submittedName" label="报备客户名称" min-width="180" />
+              <el-table-column prop="industry" label="行业" width="100" />
+              <el-table-column prop="region" label="地区" width="90" />
+              <el-table-column prop="status" label="状态" width="105" />
+            </el-table>
+          </el-tab-pane>
+
+          <el-tab-pane :label="`培育伙伴与收款账户`" name="network">
+            <div class="sub-sec-title">直接培育伙伴（一级引荐 · 共 {{ partnerDetail.mentees?.length || 0 }} 人）</div>
+            <el-table :data="partnerDetail.mentees || []" size="small" empty-text="暂无直接培育伙伴" style="margin-bottom:14px;">
+              <el-table-column prop="id" label="ID" width="65" />
+              <el-table-column prop="code" label="编码" width="130" />
+              <el-table-column prop="displayName" label="伙伴名称" />
+              <el-table-column prop="rankCode" label="职级" width="110" />
+              <el-table-column prop="status" label="状态" width="90" />
+            </el-table>
+
+            <div class="sub-sec-title">已登记收款账户（脱敏展示）</div>
+            <el-table :data="partnerDetail.payees || []" size="small" empty-text="暂无收款账户">
+              <el-table-column prop="holder" label="户名" width="110" />
+              <el-table-column prop="bank" label="开户行" width="150" />
+              <el-table-column prop="accountMasked" label="卡号（脱敏）" />
+              <el-table-column prop="status" label="审核状态" width="100" />
+            </el-table>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </el-drawer>
+
     <el-dialog v-model="productDialog" title="新增产品" width="480px">
       <el-form :model="productForm" label-width="90px">
         <el-form-item label="SKU"><el-input v-model="productForm.sku" /></el-form-item>
@@ -681,6 +900,72 @@ async function markJournal(journalId: number) {
     ElMessage.success('已标记核对完成')
     await refreshCurrent()
   } catch (e: any) { ElMessage.error(e.message) }
+}
+
+const editPartnerDialog = ref(false)
+const editPartnerForm = ref({
+  id: 0,
+  code: '',
+  displayName: '',
+  type: 'INDIVIDUAL',
+  rankCode: 'BRONZE',
+  riskFrozen: false,
+  status: 'ACTIVE',
+  newPassword: ''
+})
+const partnerDetailDrawer = ref(false)
+const partnerDetailLoading = ref(false)
+const partnerDetail = ref<any>(null)
+const partnerDetailTab = ref('customers')
+
+function openEditPartner(row: any) {
+  if (!row) return
+  editPartnerForm.value = {
+    id: row.id,
+    code: row.code || '',
+    displayName: row.displayName || '',
+    type: row.type || 'INDIVIDUAL',
+    rankCode: row.rankCode || 'BRONZE',
+    riskFrozen: Boolean(row.riskFrozen),
+    status: row.status || 'ACTIVE',
+    newPassword: ''
+  }
+  editPartnerDialog.value = true
+}
+
+async function saveEditPartner() {
+  try {
+    const id = editPartnerForm.value.id
+    await api.put(`/admin/partners/${id}`, {
+      code: editPartnerForm.value.code,
+      displayName: editPartnerForm.value.displayName,
+      type: editPartnerForm.value.type,
+      rankCode: editPartnerForm.value.rankCode,
+      riskFrozen: editPartnerForm.value.riskFrozen,
+      status: editPartnerForm.value.status,
+      newPassword: editPartnerForm.value.newPassword || null
+    })
+    ElMessage.success('伙伴信息已更新')
+    editPartnerDialog.value = false
+    await refreshCurrent()
+    if (partnerDetailDrawer.value && partnerDetail.value?.partner?.id === id) {
+      await openPartnerDetail(id)
+    }
+  } catch (e: any) { ElMessage.error(e.message) }
+}
+
+async function openPartnerDetail(id: number) {
+  partnerDetailDrawer.value = true
+  partnerDetailLoading.value = true
+  partnerDetailTab.value = 'customers'
+  try {
+    partnerDetail.value = (await api.get(`/admin/partners/${id}/detail`) as any).data
+  } catch (e: any) {
+    ElMessage.error(e.message)
+    partnerDetailDrawer.value = false
+  } finally {
+    partnerDetailLoading.value = false
+  }
 }
 
 async function createPartner() {
@@ -1388,10 +1673,90 @@ onMounted(() => {
   font-size: 13px;
   color: #475569;
 }
+.partner-link-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #002fa7;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.partner-link-btn:hover {
+  color: #1d4ed8;
+}
+.detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.detail-card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(0, 47, 167, 0.05), rgba(56, 189, 248, 0.06));
+  border: 1px solid rgba(0, 47, 167, 0.14);
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.detail-name {
+  font-size: 17px;
+  color: #001d6c;
+}
+.detail-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  font-size: 13px;
+  color: #475569;
+}
+.detail-meta-grid b {
+  color: #0f172a;
+  font-weight: 600;
+}
+.bal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.bal-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(0, 47, 167, 0.12);
+}
+.bal-primary {
+  background: linear-gradient(135deg, #002fa7, #1d4ed8);
+  color: #ffffff;
+  border-color: transparent;
+}
+.bal-label {
+  font-size: 12px;
+  opacity: 0.82;
+}
+.bal-val {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.sub-sec-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #001d6c;
+  margin: 4px 0 8px;
+}
 @media (max-width: 960px) {
   .admin-shell { flex-direction: column; padding: 10px; }
   .sidebar { width: 100%; }
   .nav-list { flex-direction: row; flex-wrap: wrap; }
   .two-col { grid-template-columns: 1fr; }
+  .bal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

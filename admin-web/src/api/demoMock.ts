@@ -10,8 +10,8 @@ const USERS: Record<string, { password: string; displayName: string; roles: stri
 
 const state = {
   partners: [
-    { id: 1, code: 'PRT-DEMO-A', displayName: '[DEMO] 张明远', rankCode: 'GOLD', referrerPartnerId: null, status: 'ACTIVE' },
-    { id: 2, code: 'PRT-DEMO-B', displayName: '[DEMO] 李思齐', rankCode: 'SILVER', referrerPartnerId: 1, status: 'ACTIVE' }
+    { id: 1, userId: 10, username: 'partner_a', code: 'PRT-DEMO-A', displayName: '[DEMO] 张明远', type: 'INDIVIDUAL', rankCode: 'GOLD', riskFrozen: false, referrerPartnerId: null, status: 'ACTIVE', createdAt: '2026-10-01 09:00:00' },
+    { id: 2, userId: 11, username: 'partner_b', code: 'PRT-DEMO-B', displayName: '[DEMO] 李思齐', type: 'ENTERPRISE', rankCode: 'SILVER', riskFrozen: false, referrerPartnerId: 1, status: 'ACTIVE', createdAt: '2026-10-15 14:30:00' }
   ],
   claims: [
     { id: 101, partnerId: 1, submittedName: '上海智联工业装备有限公司', industry: '智能制造', region: '上海市', status: 'PENDING', createdAt: '2026-12-07 10:15:00' },
@@ -112,8 +112,66 @@ export async function adminDemoAdapter(config: InternalAxiosRequestConfig): Prom
 
   if (method === 'get' && path === '/admin/partners') return ok(config, state.partners)
   if (method === 'post' && path === '/admin/partners') {
-    state.partners.push({ id: Date.now(), code: body.code || 'PRT-NEW', displayName: body.displayName || '新伙伴', rankCode: 'BRONZE', referrerPartnerId: null, status: 'ACTIVE' })
+    state.partners.push({
+      id: Date.now(),
+      userId: Date.now() + 1,
+      username: body.username || 'partner_new',
+      code: body.code || 'PRT-NEW',
+      displayName: body.displayName || '新伙伴',
+      type: body.type || 'INDIVIDUAL',
+      rankCode: 'BRONZE',
+      riskFrozen: false,
+      referrerPartnerId: null,
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString().slice(0, 19).replace('T', ' ')
+    })
     return ok(config, { created: true })
+  }
+  if (method === 'put' && /^\/admin\/partners\/\d+$/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const p = state.partners.find((x) => x.id === id)
+    if (!p) return fail(config, 404, '伙伴不存在')
+    if (body.code) p.code = body.code
+    if (body.displayName) p.displayName = body.displayName
+    if (body.type) p.type = body.type
+    if (body.rankCode) p.rankCode = body.rankCode
+    if (typeof body.riskFrozen === 'boolean') p.riskFrozen = body.riskFrozen
+    if (body.status) p.status = body.status
+    return ok(config, p)
+  }
+  if (method === 'get' && /^\/admin\/partners\/\d+\/detail$/.test(path)) {
+    const id = Number(path.split('/')[3])
+    const partner = state.partners.find((x) => x.id === id)
+    if (!partner) return fail(config, 404, '伙伴不存在')
+    const referrer = partner.referrerPartnerId ? state.partners.find((x) => x.id === partner.referrerPartnerId) || null : null
+    const mentees = state.partners.filter((x) => x.referrerPartnerId === id)
+    const customers = state.customers.filter((x) => x.partnerId === id)
+    const claims = state.claims.filter((x) => x.partnerId === id)
+    const orders = state.orders.filter((x) => x.partnerId === id)
+    const withdrawals = state.withdrawals.filter((x) => x.partnerId === id)
+    const journals = state.reconJournals.filter((x) => x.partnerId === id)
+    const isA = id === 1
+    return ok(config, {
+      partner,
+      username: partner.username,
+      referrer,
+      mentees,
+      balance: isA
+        ? { available: 18700, pending: 12000, frozen: 8000, paid: 14600, recovery: 0, deduction: 0 }
+        : { available: 5400, pending: 0, frozen: 3000, paid: 2400, recovery: 0, deduction: 0 },
+      incentive: {
+        currentRank: { rankCode: partner.rankCode, rankName: partner.rankCode === 'GOLD' ? '金牌合伙人' : '银牌合伙人', maxActiveClaims: partner.rankCode === 'GOLD' ? 30 : 15 },
+        activeCustomerCount: customers.length
+      },
+      customers,
+      claims,
+      orders,
+      withdrawals,
+      journals,
+      payees: [
+        { id: id * 10 + 1, holder: partner.displayName.replace('[DEMO] ', ''), bank: isA ? '中国工商银行' : '中国农业银行', accountMasked: isA ? '6222 **** **** 4455' : '6228 **** **** 6655', status: 'VERIFIED' }
+      ]
+    })
   }
   if (method === 'post' && /\/admin\/partners\/\d+\/status/.test(path)) {
     const id = Number(path.split('/')[3])
