@@ -35,6 +35,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Enable MySQL Trigger Creation for Flyway V3
+        run: mysql -h 127.0.0.1 -uroot -pejet_dev_root -e "SET GLOBAL log_bin_trust_function_creators = 1;"
       - name: Run Backend Acceptance Tests & Package
         working-directory: server
         run: mvn -B verify

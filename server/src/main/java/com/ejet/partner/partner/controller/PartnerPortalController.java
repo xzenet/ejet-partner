@@ -4,7 +4,9 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ejet.partner.common.MoneyUtils;
 import com.ejet.partner.common.R;
 import com.ejet.partner.customer.entity.Customer;
+import com.ejet.partner.customer.entity.CustomerAssignmentCurrent;
 import com.ejet.partner.customer.entity.CustomerClaim;
+import com.ejet.partner.customer.service.CustomerProtectionService;
 import com.ejet.partner.customer.service.CustomerService;
 import com.ejet.partner.ledger.entity.CommissionJournal;
 import com.ejet.partner.ledger.entity.PartnerBalance;
@@ -35,6 +37,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PartnerPortalController {
     private final CustomerService customerService;
+    private final CustomerProtectionService protectionService;
     private final SalesOrderService orderService;
     private final ProductService productService;
     private final LedgerService ledgerService;
@@ -44,6 +47,7 @@ public class PartnerPortalController {
 
     public record ClaimReq(String submittedName, String identityCode, String industry, String region,
                            String contactName, String contactPhone, String demandNote) {}
+    public record RenewReq(Integer extendDays, String reason) {}
     public record PayeeReq(String holder, String account, String bank) {}
     public record WithdrawalReq(BigDecimal amount, Long payeeId, String idempotencyKey) {}
 
@@ -196,6 +200,23 @@ public class PartnerPortalController {
     @GetMapping("/withdrawals/{id}")
     public R<Withdrawal> myWithdrawalDetail(@PathVariable Long id) {
         return R.ok(withdrawalService.getForPartner(SecurityUtils.requirePartnerId(), id));
+    }
+
+    @PostMapping("/customers/{id}/renew")
+    public R<CustomerAssignmentCurrent> renewCustomerProtection(@PathVariable Long id,
+                                                                @RequestBody(required = false) RenewReq req) {
+        return R.ok(protectionService.renewProtection(
+                id, SecurityUtils.requirePartnerId(),
+                req != null ? req.extendDays() : 30,
+                req != null ? req.reason() : "渠道提交跟进续期"));
+    }
+
+    @GetMapping("/orders/{id}/timeline")
+    public R<Map<String, Object>> orderCommissionTimeline(@PathVariable Long id) {
+        Long partnerId = SecurityUtils.requirePartnerId();
+        Map<String, Object> detail = orderService.getOrderDetailForPartner(partnerId, id);
+        List<Map<String, Object>> journals = ledgerService.listJournalsWithEntries(partnerId, null);
+        return R.ok(Map.of("order", detail, "journals", journals));
     }
 
     @PostMapping("/withdrawals/{id}/cancel")

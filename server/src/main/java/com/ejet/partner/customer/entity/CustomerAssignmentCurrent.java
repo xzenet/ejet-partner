@@ -15,6 +15,11 @@ public class CustomerAssignmentCurrent {
     private Long partnerId;
     private Long assignmentId;
     private LocalDateTime protectionUntil;
+    private String protectionStage; // LEAD_PROTECTED, OPP_PROTECTED, DEAL_BOUND, RELEASED
+    private Integer renewCount;
+    private LocalDateTime firstDealAt;
+    private LocalDateTime releasedAt;
+    private String releasedReason;
     @Version
     private Integer version;
     private LocalDateTime createdAt;

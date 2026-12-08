@@ -7,10 +7,12 @@ import com.ejet.partner.common.R;
 import com.ejet.partner.customer.entity.Customer;
 import com.ejet.partner.customer.entity.CustomerAssignmentCurrent;
 import com.ejet.partner.customer.entity.CustomerClaim;
+import com.ejet.partner.customer.service.CustomerProtectionService;
 import com.ejet.partner.customer.service.CustomerService;
 import com.ejet.partner.finance.entity.Receipt;
 import com.ejet.partner.finance.entity.Refund;
 import com.ejet.partner.finance.service.ReceiptRefundService;
+import com.ejet.partner.ledger.entity.JournalReconcileMark;
 import com.ejet.partner.ledger.entity.PartnerBalance;
 import com.ejet.partner.ledger.mapper.PartnerBalanceMapper;
 import com.ejet.partner.ledger.service.LedgerService;
@@ -49,6 +51,7 @@ import java.util.*;
 public class AdminController {
     private final PartnerService partnerService;
     private final CustomerService customerService;
+    private final CustomerProtectionService protectionService;
     private final ProductService productService;
     private final CommissionRuleService ruleService;
     private final SalesOrderService orderService;
@@ -65,6 +68,9 @@ public class AdminController {
     public record VerifyPayeeReq(boolean approve, String reason) {}
     public record ReasonReq(String reason) {}
     public record TransferReq(Long newPartnerId, String reason) {}
+    public record PromoteOppReq(Integer days, String reason) {}
+    public record FinalSettleReq(BigDecimal finalActualCost, String reason) {}
+    public record MarkReconcileReq(Integer reconciledFlag, String remark) {}
     public record CreateOrderReq(Long customerId, String projectName, String internalRemark,
                                  Boolean zeroCommissionApproved, List<SalesOrderService.OrderItemRequest> items) {}
     public record UpdateOrderAmountReq(BigDecimal grossAmount) {}
@@ -388,11 +394,40 @@ public class AdminController {
                 req.deductionAmount(), req.proofFileId()));
     }
 
+    @PostMapping("/customers/{id}/promote-opp")
+    @SaCheckPermission("claim:review")
+    public R<CustomerAssignmentCurrent> promoteCustomerToOpp(@PathVariable Long id,
+                                                             @RequestBody(required = false) PromoteOppReq req) {
+        return R.ok(protectionService.promoteToOpportunity(
+                id, req != null ? req.days() : null, req != null ? req.reason() : "商机立项通过"));
+    }
+
+    @PostMapping("/orders/{id}/final-settle")
+    @SaCheckPermission("order:adjust")
+    public R<Map<String, Object>> finalSettleOrder(@PathVariable Long id, @RequestBody FinalSettleReq req) {
+        return R.ok(orderService.finalSettleProjectOrder(id, req.finalActualCost(), req.reason()));
+    }
+
     // --- Reconciliation, Audit & Settings ---
     @GetMapping("/reconciliation")
     @SaCheckPermission("reconciliation:view")
     public R<Map<String, Object>> reconciliation() {
         return R.ok(ledgerService.reconcileAll());
+    }
+
+    @GetMapping("/reconciliation/journals")
+    @SaCheckPermission("reconciliation:view")
+    public R<List<Map<String, Object>>> reconciliationJournals(
+            @RequestParam(required = false) Long partnerId,
+            @RequestParam(required = false) String eventType) {
+        return R.ok(ledgerService.listJournalsWithEntries(partnerId, eventType));
+    }
+
+    @PostMapping("/reconciliation/journals/{journalId}/mark")
+    @SaCheckPermission("reconciliation:view")
+    public R<JournalReconcileMark> markJournalReconciled(@PathVariable Long journalId,
+                                                         @RequestBody MarkReconcileReq req) {
+        return R.ok(ledgerService.markReconciled(journalId, req.reconciledFlag(), req.remark()));
     }
 
     @GetMapping("/audit-logs")

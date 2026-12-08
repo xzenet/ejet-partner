@@ -46,6 +46,9 @@ public class CommissionRuleService {
         }
         if (rule.getVersion() == null) rule.setVersion(1);
         if (rule.getBasisType() == null) rule.setBasisType("TAX_INCLUDED");
+        if (rule.getCalcMode() == null) rule.setCalcMode("FIXED_RATE");
+        if (rule.getMinMarginRate() == null) rule.setMinMarginRate(BigDecimal.ZERO);
+        if (rule.getBelowLineFactor() == null) rule.setBelowLineFactor(BigDecimal.ONE);
         if (rule.getValidFrom() == null) rule.setValidFrom(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1));
         rule.setRate(MoneyUtils.scale6(rule.getRate()));
         rule.setStatus("DRAFT");

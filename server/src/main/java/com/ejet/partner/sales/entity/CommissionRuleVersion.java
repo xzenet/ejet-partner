@@ -19,8 +19,12 @@ public class CommissionRuleVersion {
     private Long partnerId;
     private Long categoryId;
     private Long productId;
+    private String categoryType; // PC_HARDWARE, CONSUMABLE, SOFTWARE, INTEGRATION
     private String basisType; // TAX_INCLUDED, TAX_EXCLUDED
+    private String calcMode; // FIXED_RATE, GROSS_PROFIT_RATE
     private BigDecimal rate;
+    private BigDecimal minMarginRate;
+    private BigDecimal belowLineFactor;
     private LocalDateTime validFrom;
     private LocalDateTime validTo;
     private String status; // DRAFT, PUBLISHED, RETIRED

@@ -353,6 +353,36 @@
         </div>
 
         <div class="glass-panel panel-box">
+          <h3 class="box-title">复式不可变账本对账单（借贷平衡明细 · 数据库触发器防篡改）</h3>
+          <el-table :data="reconJournals" size="small" max-height="360">
+            <el-table-column prop="journalNo" label="账本流水号" width="190" />
+            <el-table-column prop="eventType" label="业务类型" width="145" />
+            <el-table-column prop="partnerId" label="伙伴ID" width="75" />
+            <el-table-column label="复式借贷分录明细">
+              <template #default="{ row }">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <el-tag
+                    v-for="e in row.entries"
+                    :key="e.id"
+                    size="small"
+                    :type="Number(e.signedAmount) >= 0 ? 'success' : 'info'"
+                  >
+                    {{ e.accountBucket }}: {{ Number(e.signedAmount) >= 0 ? '+' : '' }}{{ e.signedAmount }}
+                  </el-tag>
+                  <el-tag size="small" type="primary">SUM={{ row.netSum }}</el-tag>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="对账状态" width="130">
+              <template #default="{ row }">
+                <el-tag v-if="row.reconciledFlag === 1" type="success" size="small">已核对</el-tag>
+                <el-button v-else size="small" plain type="primary" @click="markJournal(row.id)">标记已核对</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="glass-panel panel-box">
           <h3 class="box-title">业务审计日志（自动脱敏）</h3>
           <el-table :data="audits" size="small" max-height="420">
             <el-table-column prop="occurredAt" label="时间(UTC)" width="175" />
@@ -483,6 +513,7 @@ const receipts = ref<any[]>([])
 const settlements = ref<any[]>([])
 const withdrawals = ref<any[]>([])
 const reconciliation = ref<any>({ healthy: true })
+const reconJournals = ref<any[]>([])
 const audits = ref<any[]>([])
 
 const partnerDialog = ref(false)
@@ -549,11 +580,20 @@ async function refreshCurrent() {
       withdrawals.value = (await api.get('/admin/withdrawals') as any).data
     } else if (activeTab.value === 'reconciliation') {
       reconciliation.value = (await api.get('/admin/reconciliation') as any).data
+      reconJournals.value = (await api.get('/admin/reconciliation/journals') as any).data
       audits.value = (await api.get('/admin/audit-logs') as any).data
     }
   } catch (e: any) {
     ElMessage.error(e.message)
   }
+}
+
+async function markJournal(journalId: number) {
+  try {
+    await api.post(`/admin/reconciliation/journals/${journalId}/mark`, { reconciledFlag: 1, remark: '财务已核对' })
+    ElMessage.success('已标记核对完成')
+    await refreshCurrent()
+  } catch (e: any) { ElMessage.error(e.message) }
 }
 
 async function createPartner() {

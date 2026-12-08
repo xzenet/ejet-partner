@@ -180,11 +180,19 @@ public class CustomerService {
             cur.setCustomerId(customer.getId());
             cur.setPartnerId(claim.getApplicantPartnerId());
             cur.setAssignmentId(history.getId());
+            cur.setProtectionStage("LEAD_PROTECTED");
+            cur.setProtectionUntil(now.plusDays(CustomerProtectionService.DEFAULT_LEAD_DAYS));
+            cur.setRenewCount(0);
             cur.setCreatedBy(actorId);
             currentAssignMapper.insert(cur);
         } else {
             cur.setPartnerId(claim.getApplicantPartnerId());
             cur.setAssignmentId(history.getId());
+            cur.setProtectionStage("LEAD_PROTECTED");
+            cur.setProtectionUntil(now.plusDays(CustomerProtectionService.DEFAULT_LEAD_DAYS));
+            cur.setRenewCount(0);
+            cur.setReleasedAt(null);
+            cur.setReleasedReason(null);
             currentAssignMapper.updateById(cur);
         }
 

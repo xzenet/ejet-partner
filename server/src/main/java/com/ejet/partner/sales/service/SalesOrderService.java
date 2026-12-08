@@ -7,6 +7,8 @@ import com.ejet.partner.customer.entity.Customer;
 import com.ejet.partner.customer.entity.CustomerAssignmentCurrent;
 import com.ejet.partner.customer.mapper.CustomerAssignmentCurrentMapper;
 import com.ejet.partner.customer.mapper.CustomerMapper;
+import com.ejet.partner.customer.service.CustomerProtectionService;
+import com.ejet.partner.ledger.service.LedgerService;
 import com.ejet.partner.product.entity.Product;
 import com.ejet.partner.product.mapper.ProductMapper;
 import com.ejet.partner.sales.entity.CommissionRuleVersion;
@@ -36,8 +38,11 @@ public class SalesOrderService {
     private final OrderAdjustmentMapper adjustmentMapper;
     private final CustomerMapper customerMapper;
     private final CustomerAssignmentCurrentMapper assignmentCurrentMapper;
+    private final CustomerProtectionService protectionService;
     private final ProductMapper productMapper;
     private final CommissionRuleService ruleService;
+    private final CommissionCalculator commissionCalculator;
+    private final LedgerService ledgerService;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
@@ -164,46 +169,69 @@ public class SalesOrderService {
                 new LambdaQueryWrapper<SalesOrderItem>().eq(SalesOrderItem::getOrderId, orderId).orderByAsc(SalesOrderItem::getId));
 
         BigDecimal totalExpected = MoneyUtils.ZERO;
+        BigDecimal totalInternalCost = MoneyUtils.ZERO;
         for (SalesOrderItem item : items) {
+            Product prod = productMapper.selectById(item.getProductId());
+            BigDecimal itemCost = item.getInternalCostSnapshot() != null && item.getInternalCostSnapshot().compareTo(BigDecimal.ZERO) > 0
+                    ? item.getInternalCostSnapshot()
+                    : MoneyUtils.scale2(prod.getInternalCost().multiply(item.getQuantity()));
+            item.setInternalCostSnapshot(itemCost);
+            totalInternalCost = MoneyUtils.scale2(totalInternalCost.add(itemCost));
+
             if (partnerId == null) {
                 // Company house account -> no channel commission
                 item.setRateSnapshot(MoneyUtils.scale6(BigDecimal.ZERO));
                 item.setCommissionBase(item.getGrossAmount());
                 item.setExpectedCommission(MoneyUtils.ZERO);
+                item.setCalcFormulaDesc("公司自有客户，不计渠道佣金");
                 itemMapper.updateById(item);
                 continue;
             }
 
-            Product prod = productMapper.selectById(item.getProductId());
-            BigDecimal rate;
+            BigDecimal salesBase;
+            BigDecimal effectiveRate;
+            BigDecimal expected;
+            BigDecimal commissionBase;
             String basisType = "TAX_INCLUDED";
             Long ruleVersionId = null;
+            String formulaDesc;
 
             if (item.getSpecialRate() != null && Boolean.TRUE.equals(item.getSpecialRateApproved())) {
-                rate = MoneyUtils.scale6(item.getSpecialRate());
+                effectiveRate = MoneyUtils.scale6(item.getSpecialRate());
+                salesBase = MoneyUtils.scale2(item.getGrossAmount());
+                commissionBase = salesBase;
+                expected = MoneyUtils.multiplyMoney(commissionBase, effectiveRate);
+                formulaDesc = "专项审批费率 ¥" + commissionBase.toPlainString() + " × " +
+                        effectiveRate.multiply(BigDecimal.valueOf(100)).setScale(2, java.math.RoundingMode.HALF_UP) + "% = ¥" + expected.toPlainString();
             } else {
                 CommissionRuleVersion rule = ruleService
                         .findApplicableRule(partnerId, prod.getCategoryId(), prod.getId(), now)
                         .orElseThrow(() -> BizException.badRequest("未匹配到生效的佣金规则，阻止确认订单（产品: " + prod.getName() + "）"));
-                rate = MoneyUtils.scale6(rule.getRate());
                 basisType = rule.getBasisType();
                 ruleVersionId = rule.getId();
+                salesBase = "TAX_EXCLUDED".equals(basisType)
+                        ? MoneyUtils.scale2(item.getGrossAmount().subtract(item.getTax()))
+                        : MoneyUtils.scale2(item.getGrossAmount());
+                CommissionCalculator.CalcResult calc = commissionCalculator.calculate(rule, salesBase, itemCost);
+                commissionBase = calc.commissionBase();
+                effectiveRate = calc.effectiveRate();
+                expected = calc.expectedCommission();
+                formulaDesc = calc.redactedFormulaDesc();
             }
 
-            if (rate.compareTo(BigDecimal.ZERO) == 0 && !Boolean.TRUE.equals(order.getZeroCommissionApproved())) {
-                throw BizException.badRequest("零佣金订单必须经过明确授权批准");
+            if (effectiveRate.compareTo(BigDecimal.ZERO) == 0 && !Boolean.TRUE.equals(order.getZeroCommissionApproved())) {
+                // Allow zero commission if caused by margin red-line (belowLineFactor == 0), else require explicit approval
+                if (formulaDesc == null || !formulaDesc.contains("毛利率红线")) {
+                    throw BizException.badRequest("零佣金订单必须经过明确授权批准");
+                }
             }
 
-            BigDecimal base = "TAX_EXCLUDED".equals(basisType)
-                    ? MoneyUtils.scale2(item.getGrossAmount().subtract(item.getTax()))
-                    : MoneyUtils.scale2(item.getGrossAmount());
-            BigDecimal expected = MoneyUtils.multiplyMoney(base, rate);
-
-            item.setCommissionBase(base);
-            item.setRateSnapshot(rate);
+            item.setCommissionBase(commissionBase);
+            item.setRateSnapshot(effectiveRate);
             item.setBasisTypeSnapshot(basisType);
             item.setRuleVersionId(ruleVersionId);
             item.setExpectedCommission(expected);
+            item.setCalcFormulaDesc(formulaDesc);
             itemMapper.updateById(item);
 
             totalExpected = MoneyUtils.scale2(totalExpected.add(expected));
@@ -214,13 +242,80 @@ public class SalesOrderService {
         order.setStatus("CONFIRMED");
         order.setConfirmedAt(now);
         order.setExpectedCommission(totalExpected);
+        if (order.getInternalCostAmount() == null || order.getInternalCostAmount().compareTo(BigDecimal.ZERO) == 0) {
+            order.setInternalCostAmount(totalInternalCost);
+        }
         orderMapper.updateById(order);
+
+        // Transition customer protection to DEAL_BOUND (365d rolling)
+        protectionService.onOrderConfirmed(order.getCustomerId());
 
         auditService.record("ORDER_CONFIRM", "sales_order", orderId,
                 Map.of("status", "DRAFT"),
                 Map.of("status", "CONFIRMED", "partnerIdSnapshot", String.valueOf(partnerId), "expectedCommission", totalExpected),
                 "确认销售订单并锁定佣金快照");
         return Map.of("order", order, "items", items);
+    }
+
+    /**
+     * Integration / Software project final settlement adjustment (PROJECT_SETTLE_ADJ).
+     * Recomputes net profit with final actual project cost and posts a balanced adjustment journal
+     * without ever modifying historical ledger entries.
+     */
+    @Transactional
+    public Map<String, Object> finalSettleProjectOrder(Long orderId, BigDecimal finalActualCost, String reason) {
+        if (finalActualCost == null || finalActualCost.compareTo(BigDecimal.ZERO) < 0) {
+            throw BizException.badRequest("决算实际成本不能为负");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw BizException.badRequest("竣工决算调差必须填写原因");
+        }
+        SalesOrder order = orderMapper.selectByIdForUpdate(orderId);
+        if (order == null) throw BizException.notFound("订单不存在");
+        if ("DRAFT".equals(order.getStatus())) {
+            throw BizException.conflict("草稿订单不可进行竣工决算");
+        }
+        if (Boolean.TRUE.equals(order.getIsFinalSettled())) {
+            throw BizException.conflict("该订单已完成竣工决算，禁止重复决算");
+        }
+
+        List<SalesOrderItem> items = itemMapper.selectList(
+                new LambdaQueryWrapper<SalesOrderItem>().eq(SalesOrderItem::getOrderId, orderId).orderByAsc(SalesOrderItem::getId));
+        if (items.isEmpty()) throw BizException.badRequest("订单无明细");
+
+        SalesOrderItem primary = items.get(0);
+        BigDecimal oldExpected = MoneyUtils.scale2(order.getExpectedCommission());
+        BigDecimal newNetProfit = MoneyUtils.scale2(order.getGrossAmount().subtract(finalActualCost));
+        BigDecimal newExpected = MoneyUtils.isPositive(newNetProfit)
+                ? MoneyUtils.multiplyMoney(newNetProfit, primary.getRateSnapshot())
+                : MoneyUtils.ZERO;
+        BigDecimal delta = MoneyUtils.scale2(newExpected.subtract(oldExpected));
+
+        order.setInternalCostAmount(MoneyUtils.scale2(finalActualCost));
+        order.setExpectedCommission(newExpected);
+        order.setIsFinalSettled(true);
+        orderMapper.updateById(order);
+
+        primary.setInternalCostSnapshot(MoneyUtils.scale2(finalActualCost));
+        primary.setCommissionBase(newNetProfit.max(MoneyUtils.ZERO));
+        primary.setExpectedCommission(newExpected);
+        primary.setCalcFormulaDesc("竣工决算净毛利基数 ¥" + newNetProfit.max(MoneyUtils.ZERO).toPlainString()
+                + " × " + primary.getRateSnapshot().multiply(BigDecimal.valueOf(100)).setScale(2, java.math.RoundingMode.HALF_UP)
+                + "% = ¥" + newExpected.toPlainString());
+        itemMapper.updateById(primary);
+
+        if (order.getPartnerIdSnapshot() != null && delta.compareTo(BigDecimal.ZERO) != 0) {
+            ledgerService.postProjectSettleAdjustment(
+                    order.getPartnerIdSnapshot(), orderId, delta,
+                    "PROJECT_SETTLE_ADJ:" + orderId,
+                    "项目竣工决算调差（" + order.getOrderNo() + "）：" + reason);
+        }
+
+        auditService.record("PROJECT_FINAL_SETTLE", "sales_order", orderId,
+                Map.of("expectedCommission", oldExpected),
+                Map.of("expectedCommission", newExpected, "delta", delta, "isFinalSettled", true),
+                reason);
+        return Map.of("orderId", orderId, "oldExpected", oldExpected, "newExpected", newExpected, "delta", delta);
     }
 
     /**
@@ -321,6 +416,7 @@ public class SalesOrderService {
             m.put("grossAmount", it.getGrossAmount());
             m.put("rateSnapshot", it.getRateSnapshot());
             m.put("expectedCommission", it.getExpectedCommission());
+            m.put("calcFormulaDesc", it.getCalcFormulaDesc());
             m.put("netReceivedAmount", it.getNetReceivedAmount());
             m.put("cumulativeAccruedCommission", it.getCumulativeAccruedCommission());
             itemDtos.add(m);

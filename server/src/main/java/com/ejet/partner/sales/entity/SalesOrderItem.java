@@ -22,12 +22,14 @@ public class SalesOrderItem {
     private BigDecimal tax;
     private BigDecimal grossAmount;
     private BigDecimal commissionBase;
+    private BigDecimal internalCostSnapshot;
     private BigDecimal specialRate;
     private Boolean specialRateApproved;
     private BigDecimal rateSnapshot;
     private String basisTypeSnapshot;
     private Long ruleVersionId;
     private BigDecimal expectedCommission;
+    private String calcFormulaDesc;
     private BigDecimal netReceivedAmount;
     private BigDecimal cumulativeAccruedCommission;
     private LocalDateTime createdAt;

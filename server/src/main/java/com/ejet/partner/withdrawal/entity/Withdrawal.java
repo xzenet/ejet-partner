@@ -17,6 +17,7 @@ public class Withdrawal {
     private String withdrawalNo;
     private Long partnerId;
     private Long payeeId;
+    private String settlementType; // PERSONAL_LABOR, INVOICE_COMPANY, INVOICE_SOLE
     private BigDecimal requestedAmount;
     private BigDecimal deductionAmount;
     private BigDecimal paidAmount;

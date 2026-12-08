@@ -181,8 +181,28 @@
               <span>已回款：<b class="money">{{ fmtMoney(o.receivedAmount, hideAmount) }}</b></span>
               <span class="klein-text">预计佣金：<b class="money">{{ fmtMoney(o.expectedCommission, hideAmount) }}</b></span>
             </div>
+            <div style="margin-top:8px;">
+              <van-button size="mini" round plain type="primary" @click="openOrderTimeline(o.id)">佣金穿透明细</van-button>
+            </div>
           </div>
         </div>
+        <van-popup v-model:show="timelineOpen" position="bottom" round :style="{ maxHeight: '75vh', padding: '16px' }">
+          <div class="section-title">单笔订单佣金穿透（严格脱敏 · 不含内部成本）</div>
+          <div v-if="timelineData?.order?.items?.length" style="margin-bottom:12px;">
+            <div v-for="it in timelineData.order.items" :key="it.id" class="info-card">
+              <div class="ic-head">
+                <strong>行金额 {{ fmtMoney(it.grossAmount, hideAmount) }}</strong>
+                <van-tag type="primary">预计佣金 {{ fmtMoney(it.expectedCommission, hideAmount) }}</van-tag>
+              </div>
+              <div class="ic-meta">{{ it.calcFormulaDesc || '按确认锁定费率计算' }}</div>
+            </div>
+          </div>
+          <div class="section-title">关联不可变账本流水</div>
+          <div v-for="j in (timelineData?.journals || []).slice(0, 6)" :key="j.id" class="info-card">
+            <div class="ic-head"><span>{{ j.eventType }}</span><span class="ic-meta">{{ j.journalNo }}</span></div>
+            <div class="ic-meta">{{ j.reason }}</div>
+          </div>
+        </van-popup>
       </section>
 
       <!-- 4. Earnings & Withdrawals -->
@@ -323,6 +343,15 @@ const verifiedPayees = computed(() => payees.value.filter((p) => p.status === 'V
 
 const claimForm = ref({ submittedName: '', industry: '', region: '', demandNote: '' })
 const wdrForm = ref({ amount: '', payeeId: undefined as any })
+const timelineOpen = ref(false)
+const timelineData = ref<any>(null)
+
+async function openOrderTimeline(orderId: number) {
+  try {
+    timelineData.value = (await api.get(`/partner/orders/${orderId}/timeline`) as any).data
+    timelineOpen.value = true
+  } catch (e: any) { showFailToast(e.message) }
+}
 
 async function doLogin() {
   loading.value = true

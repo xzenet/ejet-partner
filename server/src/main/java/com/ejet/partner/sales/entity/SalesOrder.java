@@ -19,6 +19,7 @@ public class SalesOrder {
     private Long assignmentId;
     private Long partnerIdSnapshot;
     private String projectName;
+    private String categoryType;
     private String status; // DRAFT, CONFIRMED, FULFILLED, CLOSED
     private String deliveryStatus; // PENDING, IN_PROGRESS, DELIVERED
     private String receiptStatus; // UNPAID, PARTIAL, PAID
@@ -28,6 +29,8 @@ public class SalesOrder {
     private BigDecimal netAmount;
     private BigDecimal receivedAmount;
     private BigDecimal expectedCommission;
+    private BigDecimal internalCostAmount;
+    private Boolean isFinalSettled;
     private String internalRemark;
     @Version
     private Integer version;

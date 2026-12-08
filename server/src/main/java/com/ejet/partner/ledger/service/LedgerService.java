@@ -5,9 +5,11 @@ import com.ejet.partner.common.BizException;
 import com.ejet.partner.common.MoneyUtils;
 import com.ejet.partner.ledger.entity.CommissionEntry;
 import com.ejet.partner.ledger.entity.CommissionJournal;
+import com.ejet.partner.ledger.entity.JournalReconcileMark;
 import com.ejet.partner.ledger.entity.PartnerBalance;
 import com.ejet.partner.ledger.mapper.CommissionEntryMapper;
 import com.ejet.partner.ledger.mapper.CommissionJournalMapper;
+import com.ejet.partner.ledger.mapper.JournalReconcileMarkMapper;
 import com.ejet.partner.ledger.mapper.PartnerBalanceMapper;
 import com.ejet.partner.security.SecurityUtils;
 import com.ejet.partner.withdrawal.entity.Withdrawal;
@@ -34,6 +36,7 @@ public class LedgerService {
 
     private final CommissionJournalMapper journalMapper;
     private final CommissionEntryMapper entryMapper;
+    private final JournalReconcileMarkMapper reconcileMarkMapper;
     private final PartnerBalanceMapper balanceMapper;
     private final WithdrawalMapper withdrawalMapper;
 
@@ -349,6 +352,97 @@ public class LedgerService {
             qw.ge(CommissionJournal::getOccurredAt, start).lt(CommissionJournal::getOccurredAt, start.plusMonths(1));
         }
         return journalMapper.selectList(qw);
+    }
+
+    /**
+     * Posts PROJECT_SETTLE_ADJ for integration/software final cost settlement.
+     * Positive delta supplements AVAILABLE; negative delta safely deducts PENDING -> AVAILABLE -> RECOVERY.
+     */
+    @Transactional
+    public CommissionJournal postProjectSettleAdjustment(Long partnerId, Long orderId, BigDecimal delta,
+                                                         String idempotencyKey, String reason) {
+        delta = MoneyUtils.scale2(delta);
+        if (delta.compareTo(BigDecimal.ZERO) == 0) return null;
+        CommissionJournal existing = journalMapper.selectOne(
+                new LambdaQueryWrapper<CommissionJournal>().eq(CommissionJournal::getIdempotencyKey, idempotencyKey));
+        if (existing != null) return existing;
+
+        if (delta.compareTo(BigDecimal.ZERO) > 0) {
+            PartnerBalance bal = lockBalance(partnerId);
+            List<EntrySpec> specs = List.of(
+                    new EntrySpec(BUCKET_SOURCE, delta.negate(), null),
+                    new EntrySpec(BUCKET_AVAILABLE, delta, null)
+            );
+            return writeJournalAndUpdateProjection(partnerId, "PROJECT_SETTLE_ADJ", "SALES_ORDER", orderId,
+                    idempotencyKey, reason, bal, specs);
+        }
+        return postAccrual(partnerId, "PROJECT_SETTLE_ADJ", orderId, null, delta, idempotencyKey, reason);
+    }
+
+    /**
+     * Lists double-entry journals with expanded entries and reconciliation marks for Finance Workbench.
+     */
+    public List<Map<String, Object>> listJournalsWithEntries(Long partnerId, String eventType) {
+        LambdaQueryWrapper<CommissionJournal> qw = new LambdaQueryWrapper<CommissionJournal>()
+                .orderByDesc(CommissionJournal::getId)
+                .last("LIMIT 100");
+        if (partnerId != null) qw.eq(CommissionJournal::getPartnerId, partnerId);
+        if (eventType != null && !eventType.isBlank()) qw.eq(CommissionJournal::getEventType, eventType);
+
+        List<CommissionJournal> journals = journalMapper.selectList(qw);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (CommissionJournal j : journals) {
+            List<CommissionEntry> entries = entryMapper.selectList(
+                    new LambdaQueryWrapper<CommissionEntry>().eq(CommissionEntry::getJournalId, j.getId()));
+            BigDecimal netSum = entries.stream().map(CommissionEntry::getSignedAmount).reduce(MoneyUtils.ZERO, BigDecimal::add);
+            JournalReconcileMark mark = reconcileMarkMapper.selectById(j.getId());
+
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", j.getId());
+            m.put("journalNo", j.getJournalNo());
+            m.put("partnerId", j.getPartnerId());
+            m.put("eventType", j.getEventType());
+            m.put("sourceType", j.getSourceType());
+            m.put("sourceId", j.getSourceId());
+            m.put("idempotencyKey", j.getIdempotencyKey());
+            m.put("occurredAt", j.getOccurredAt());
+            m.put("reason", j.getReason());
+            m.put("entries", entries);
+            m.put("netSum", MoneyUtils.scale2(netSum));
+            m.put("balanced", netSum.compareTo(BigDecimal.ZERO) == 0);
+            m.put("reconciledFlag", mark != null ? mark.getReconciledFlag() : 0);
+            m.put("reconcileRemark", mark != null ? mark.getReconcileRemark() : null);
+            result.add(m);
+        }
+        return result;
+    }
+
+    /**
+     * Marks a journal reconciled/flagged in separate table (never executes UPDATE on commission_journal).
+     */
+    @Transactional
+    public JournalReconcileMark markReconciled(Long journalId, Integer flag, String remark) {
+        CommissionJournal j = journalMapper.selectById(journalId);
+        if (j == null) throw BizException.notFound("账本流水不存在");
+        JournalReconcileMark mark = reconcileMarkMapper.selectById(journalId);
+        Long actorId = SecurityUtils.currentUserId();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        if (mark == null) {
+            mark = new JournalReconcileMark();
+            mark.setJournalId(journalId);
+            mark.setReconciledFlag(flag == null ? 1 : flag);
+            mark.setReconcileRemark(remark);
+            mark.setCheckedBy(actorId);
+            mark.setCheckedAt(now);
+            reconcileMarkMapper.insert(mark);
+        } else {
+            mark.setReconciledFlag(flag == null ? 1 : flag);
+            mark.setReconcileRemark(remark);
+            mark.setCheckedBy(actorId);
+            mark.setCheckedAt(now);
+            reconcileMarkMapper.updateById(mark);
+        }
+        return mark;
     }
 
     private boolean eq(BigDecimal a, BigDecimal b) {
