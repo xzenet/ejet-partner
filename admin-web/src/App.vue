@@ -2235,6 +2235,21 @@ onMounted(() => {
 }
 .kpi-card {
   padding: 20px;
+  animation: kpiEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kpi-card:nth-child(1) { animation-delay: 0.02s; }
+.kpi-card:nth-child(2) { animation-delay: 0.08s; }
+.kpi-card:nth-child(3) { animation-delay: 0.14s; }
+.kpi-card:nth-child(4) { animation-delay: 0.2s; }
+@keyframes kpiEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .kpi-head-row {
   display: flex;

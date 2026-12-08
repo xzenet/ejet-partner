@@ -1,17 +1,17 @@
 <template>
-  <div class="charts-root">
+  <div :class="['charts-root', { 'is-ready': mounted }]">
     <!-- Row 1: Monthly Sales & Receipt Trend + Product Category Donut -->
     <div class="chart-row-main">
       <!-- 1. Monthly Trend Combo Chart -->
-      <div class="glass-panel chart-card">
+      <div class="glass-panel chart-card card-enter" style="--enter-delay: 0.04s">
         <div class="chart-head">
           <div>
             <h3 class="chart-title">销售额 / 实收回款 / 释放佣金趋势</h3>
             <span class="chart-sub">单位：万元 · 动态对比回款转化率 {{ collectionRate }}%</span>
           </div>
           <div class="range-pills">
-            <button :class="['r-pill', { active: range === '6m' }]" @click="range = '6m'">近 6 月</button>
-            <button :class="['r-pill', { active: range === '12m' }]" @click="range = '12m'">近 12 月</button>
+            <button :class="['r-pill', { active: range === '6m' }]" @click="switchRange('6m')">近 6 月</button>
+            <button :class="['r-pill', { active: range === '12m' }]" @click="switchRange('12m')">近 12 月</button>
           </div>
         </div>
 
@@ -25,7 +25,7 @@
         </div>
 
         <div class="svg-wrap">
-          <svg :viewBox="`0 0 ${svgW} ${svgH}`" class="trend-svg" preserveAspectRatio="none">
+          <svg :key="rangeKey" :viewBox="`0 0 ${svgW} ${svgH}`" class="trend-svg" preserveAspectRatio="none">
             <defs>
               <linearGradient id="gradSales" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#1d6dff" stop-opacity="0.95" />
@@ -63,8 +63,8 @@
             </g>
 
             <!-- Commission Area + Line -->
-            <path :d="commAreaPath" fill="url(#gradLineArea)" class="anim-fade" />
-            <path :d="commLinePath" fill="none" stroke="#0ea5e9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="anim-line" />
+            <path :d="commAreaPath" fill="url(#gradLineArea)" :class="['anim-fade', { active: barsReady }]" />
+            <path :d="commLinePath" fill="none" stroke="#0ea5e9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" :class="['anim-line', { active: barsReady }]" />
 
             <!-- Bars & Interactive Columns -->
             <g
@@ -85,31 +85,35 @@
               <!-- Sales bar -->
               <rect
                 :x="slotX(idx) - barW - 2"
-                :y="valToY(m.sales)"
+                :y="barsReady ? valToY(m.sales) : baseY"
                 :width="barW"
-                :height="Math.max(2, baseY - valToY(m.sales))"
+                :height="barsReady ? Math.max(2, baseY - valToY(m.sales)) : 0"
                 fill="url(#gradSales)"
                 rx="4"
                 class="anim-bar"
+                :style="{ transitionDelay: `${idx * 55}ms` }"
               />
               <!-- Received bar -->
               <rect
                 :x="slotX(idx) + 2"
-                :y="valToY(m.received)"
+                :y="barsReady ? valToY(m.received) : baseY"
                 :width="barW"
-                :height="Math.max(2, baseY - valToY(m.received))"
+                :height="barsReady ? Math.max(2, baseY - valToY(m.received)) : 0"
                 fill="url(#gradRecv)"
                 rx="4"
                 class="anim-bar"
+                :style="{ transitionDelay: `${idx * 55 + 70}ms` }"
               />
               <!-- Commission dot -->
               <circle
                 :cx="slotX(idx)"
                 :cy="valToY(m.commission * 5)"
-                :r="hoverIdx === idx ? 5.5 : 3.8"
+                :r="barsReady ? (hoverIdx === idx ? 5.5 : 3.8) : 0"
                 fill="#ffffff"
                 stroke="#0ea5e9"
                 stroke-width="2.4"
+                class="anim-dot"
+                :style="{ transitionDelay: `${260 + idx * 55}ms` }"
               />
               <!-- X Label -->
               <text
@@ -128,7 +132,7 @@
       </div>
 
       <!-- 2. Product Category Donut Chart -->
-      <div class="glass-panel chart-card">
+      <div class="glass-panel chart-card card-enter" style="--enter-delay: 0.12s">
         <div class="chart-head">
           <div>
             <h3 class="chart-title">产品类别业绩占比</h3>
@@ -149,17 +153,18 @@
                 fill="none"
                 :stroke="seg.color"
                 :stroke-width="activeCatIdx === idx ? 24 : 20"
-                :stroke-dasharray="`${seg.dash} ${circumference - seg.dash}`"
+                :stroke-dasharray="mounted ? `${seg.dash} ${circumference - seg.dash}` : `0 ${circumference}`"
                 :stroke-dashoffset="seg.offset"
                 stroke-linecap="butt"
                 transform="rotate(-90 90 90)"
                 class="donut-seg"
+                :style="{ transitionDelay: `${120 + idx * 85}ms` }"
                 @mouseenter="activeCatIdx = idx"
               />
             </svg>
             <div class="donut-center">
               <div class="dc-label">{{ categoriesData[activeCatIdx]?.name || '总计' }}</div>
-              <div class="dc-val">{{ categoriesData[activeCatIdx]?.pct || 100 }}%</div>
+              <div class="dc-val">{{ displayDonutPct }}%</div>
             </div>
           </div>
 
@@ -186,14 +191,18 @@
     <!-- Row 2: Commission Pool Breakdown + Customer Protection Funnel + Partner Rank Distribution -->
     <div class="chart-row-sub">
       <!-- 3. Commission Pool Structure -->
-      <div class="glass-panel chart-card">
+      <div class="glass-panel chart-card card-enter" style="--enter-delay: 0.2s">
         <h3 class="chart-title">复式佣金资金池结构</h3>
         <div class="stacked-bar">
           <div
-            v-for="b in poolBuckets"
+            v-for="(b, idx) in poolBuckets"
             :key="b.name"
             class="sb-seg"
-            :style="{ width: b.pct + '%', background: b.color }"
+            :style="{
+              width: mounted ? b.pct + '%' : '0%',
+              background: b.color,
+              transitionDelay: `${180 + idx * 80}ms`
+            }"
           ></div>
         </div>
         <div class="metric-rows">
@@ -208,32 +217,46 @@
       </div>
 
       <!-- 4. Customer Protection Lifecycle Funnel -->
-      <div class="glass-panel chart-card">
+      <div class="glass-panel chart-card card-enter" style="--enter-delay: 0.28s">
         <h3 class="chart-title">客户报备与保护期转化漏斗</h3>
         <div class="funnel-list">
-          <div v-for="f in funnelStages" :key="f.name" class="f-row">
+          <div v-for="(f, idx) in funnelStages" :key="f.name" class="f-row">
             <div class="f-head">
               <span>{{ f.name }}</span>
               <span><b>{{ f.count }}</b> 家 <small>({{ f.pct }}%)</small></span>
             </div>
             <div class="f-track">
-              <div class="f-fill" :style="{ width: f.pct + '%', background: f.grad }"></div>
+              <div
+                class="f-fill"
+                :style="{
+                  width: mounted ? f.pct + '%' : '0%',
+                  background: f.grad,
+                  transitionDelay: `${240 + idx * 95}ms`
+                }"
+              ></div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 5. Partner Rank Distribution -->
-      <div class="glass-panel chart-card">
+      <div class="glass-panel chart-card card-enter" style="--enter-delay: 0.36s">
         <h3 class="chart-title">渠道伙伴职级分布</h3>
         <div class="funnel-list">
-          <div v-for="r in rankDist" :key="r.name" class="f-row">
+          <div v-for="(r, idx) in rankDist" :key="r.name" class="f-row">
             <div class="f-head">
               <span>{{ r.name }} <small class="rank-hint">{{ r.threshold }}</small></span>
               <span><b>{{ r.count }}</b> 人</span>
             </div>
             <div class="f-track">
-              <div class="f-fill" :style="{ width: r.pct + '%', background: r.color }"></div>
+              <div
+                class="f-fill"
+                :style="{
+                  width: mounted ? r.pct + '%' : '0%',
+                  background: r.color,
+                  transitionDelay: `${300 + idx * 95}ms`
+                }"
+              ></div>
             </div>
           </div>
         </div>
@@ -243,7 +266,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { fmtMoney } from '../api/client'
 
 const props = defineProps<{
@@ -251,8 +274,53 @@ const props = defineProps<{
 }>()
 
 const range = ref<'6m' | '12m'>('6m')
+const rangeKey = ref(0)
 const hoverIdx = ref(5)
 const activeCatIdx = ref(0)
+const mounted = ref(false)
+const barsReady = ref(false)
+const displayDonutPct = ref(0)
+
+function animateDonutNumber(target: number) {
+  const start = displayDonutPct.value
+  const t0 = performance.now()
+  const dur = 680
+  function step(now: number) {
+    const p = Math.min(1, (now - t0) / dur)
+    const eased = 1 - Math.pow(1 - p, 3)
+    displayDonutPct.value = Math.round(start + (target - start) * eased)
+    if (p < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
+function switchRange(next: '6m' | '12m') {
+  if (range.value === next) return
+  range.value = next
+  hoverIdx.value = next === '6m' ? 5 : 11
+  barsReady.value = false
+  rangeKey.value++
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      barsReady.value = true
+    })
+  })
+}
+
+watch(activeCatIdx, (idx) => {
+  const target = categoriesData[idx]?.pct ?? 100
+  animateDonutNumber(target)
+})
+
+onMounted(() => {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      mounted.value = true
+      barsReady.value = true
+      animateDonutNumber(categoriesData[activeCatIdx.value]?.pct ?? 34)
+    })
+  })
+})
 
 const svgW = 680
 const svgH = 230
@@ -482,16 +550,40 @@ const rankDist = computed(() => {
 .bar-group {
   cursor: pointer;
 }
+.card-enter {
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--enter-delay, 0s);
+}
+.charts-root.is-ready .card-enter {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
 .anim-bar {
-  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), y 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    y 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-dot {
+  transition: r 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .anim-line {
   stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  transition: stroke-dashoffset 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+.anim-line.active {
   stroke-dashoffset: 0;
-  animation: drawLine 1.1s ease-out;
 }
 .anim-fade {
-  animation: fadeIn 0.8s ease-out;
+  opacity: 0;
+  transition: opacity 0.9s ease-out 0.3s;
+}
+.anim-fade.active {
+  opacity: 1;
 }
 .donut-layout {
   display: flex;
@@ -511,7 +603,10 @@ const rankDist = computed(() => {
 }
 .donut-seg {
   cursor: pointer;
-  transition: stroke-width 0.2s ease, opacity 0.2s ease;
+  transition:
+    stroke-dasharray 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-width 0.22s ease,
+    opacity 0.22s ease;
 }
 .donut-center {
   position: absolute;
@@ -569,7 +664,7 @@ const rankDist = computed(() => {
 }
 .sb-seg {
   height: 100%;
-  transition: width 0.5s ease;
+  transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .metric-rows,
 .funnel-list {
@@ -629,17 +724,23 @@ const rankDist = computed(() => {
   overflow: hidden;
 }
 .f-fill {
+  position: relative;
   height: 100%;
   border-radius: 999px;
-  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  transition: width 0.88s cubic-bezier(0.22, 1, 0.36, 1);
 }
-@keyframes drawLine {
-  from { stroke-dashoffset: 1400; }
-  to { stroke-dashoffset: 0; }
+.f-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-100%);
+  animation: barShimmer 2.8s ease-in-out infinite;
 }
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes barShimmer {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(140%); }
 }
 @media (max-width: 1100px) {
   .chart-row-main { grid-template-columns: 1fr; }
