@@ -50,6 +50,7 @@ jobs:
           cp docs/assets/ejet-logo-dark.png _site/ejet-logo-dark.png
           cp docs/assets/ejet-logo.png _site/ejet-logo.png
           cp docs/assets/ejet_tutorial_demo.mp4 _site/tutorial-demo.mp4
+          cp docs/assets/ejet_partner_poster.png _site/partner-poster.png
           cp docs/USER_MANUAL.md _site/USER_MANUAL.md
           cp -r admin-web/dist/* _site/admin/
           cp -r partner-web/dist/* _site/partner/
